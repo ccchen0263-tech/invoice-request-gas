@@ -1,0 +1,1431 @@
+<!DOCTYPE html>
+<html>
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  :root { --main:#2563eb; --bg:#f4f6fa; --line:#e2e6ee; --text:#1f2937; --sub:#6b7280; --ok:#16a34a; --warn:#d97706; --bad:#dc2626; }
+  * { box-sizing:border-box; }
+  html, body { margin:0; padding:0; overflow-x:hidden; background:var(--bg); color:var(--text);
+    font-family:-apple-system,"PingFang TC","Microsoft JhengHei","Noto Sans TC",sans-serif; font-size:15px; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:#fff; border-radius:8px; padding:8px 14px; color:var(--text); }
+  button.pri { background:var(--main); color:#fff; border-color:var(--main); }
+  button.ok { background:var(--ok); color:#fff; border-color:var(--ok); }
+  button.bad { background:#fff; color:var(--bad); border-color:var(--bad); }
+  button:disabled { opacity:.5; cursor:wait; }
+  input, select, textarea { font:inherit; width:100%; padding:9px 10px; border:1px solid #cfd5e0; border-radius:8px; background:#fff; min-width:0; }
+  textarea { min-height:70px; resize:vertical; }
+  label.t { display:block; font-weight:600; margin:12px 0 5px; font-size:14px; }
+  .req::after { content:" *"; color:var(--bad); }
+  .hint { color:var(--sub); font-size:13px; margin-top:4px; }
+  .err { color:var(--bad); white-space:pre-line; font-size:14px; margin-top:10px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:12px; padding:16px; margin-bottom:12px; min-width:0; }
+  [hidden] { display:none !important; }
+
+  /* 登入 */
+  .login { max-width:360px; margin:12vh auto 0; padding:0 16px; }
+  .login h1 { font-size:22px; text-align:center; margin-bottom:20px; }
+
+  /* 版面 */
+  header { background:#fff; border-bottom:1px solid var(--line); padding:12px 16px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
+  header h1 { font-size:18px; margin:0; flex:1 1 auto; min-width:0; }
+  header .who { font-size:13px; color:var(--sub); min-width:0; }
+  header .hbtn { display:flex; gap:6px; }
+  header .hbtn button { padding:5px 10px; font-size:13px; }
+  nav { display:flex; gap:4px; padding:8px 12px 0; overflow-x:auto; background:#fff; border-bottom:1px solid var(--line); }
+  nav button { border:none; border-bottom:3px solid transparent; border-radius:0; background:none; white-space:nowrap; padding:8px 12px; color:var(--sub); }
+  nav button.on { color:var(--main); border-bottom-color:var(--main); font-weight:600; }
+  main { max-width:900px; margin:0 auto; padding:14px 12px 60px; }
+  .row2 { display:grid; grid-template-columns:1fr 1fr; gap:0 12px; }
+  .row2 > * { min-width:0; }
+  .seg { display:flex; gap:8px; flex-wrap:wrap; }
+  .seg label { flex:1 1 0; min-width:0; border:1px solid #cfd5e0; border-radius:8px; padding:9px; text-align:center; cursor:pointer; background:#fff; }
+  .seg label.on { border-color:var(--main); background:#eff4ff; color:var(--main); font-weight:600; }
+  .seg label.dis { opacity:.4; cursor:not-allowed; }
+  .seg input { display:none; }
+  .actions { display:flex; gap:8px; margin-top:16px; flex-wrap:wrap; }
+  .actions button { flex:1 1 auto; }
+
+  /* 列表 */
+  .filters { display:grid; grid-template-columns:repeat(4, 1fr); gap:0 10px; align-items:end; }
+  .filters > * { min-width:0; }
+  .chips { display:flex; gap:6px; flex-wrap:wrap; margin:12px 0; }
+  .chip { border-radius:20px; padding:5px 12px; font-size:13px; }
+  .chip.on { background:var(--main); color:#fff; border-color:var(--main); }
+  .item { cursor:pointer; display:grid; grid-template-columns:1fr auto; gap:4px 10px; }
+  .item:hover { border-color:var(--main); }
+  .item .amt { font-size:18px; font-weight:700; text-align:right; }
+  .item .meta { color:var(--sub); font-size:13px; grid-column:1 / -1; word-break:break-all; }
+  .badge { display:inline-block; font-size:12px; padding:2px 8px; border-radius:10px; margin-left:6px; vertical-align:middle; }
+  .b-待審核 { background:#fef3c7; color:#92400e; } .b-已對帳 { background:#dbeafe; color:#1e40af; }
+  .b-已開立 { background:#dcfce7; color:#166534; } .b-退回 { background:#fee2e2; color:#991b1b; } .b-作廢 { background:#e5e7eb; color:#374151; }
+  .b-已退款 { background:#fce7f3; color:#9d174d; }
+  .b-已刪除 { background:#e5e7eb; color:#6b7280; text-decoration:line-through; }
+  .sumline { color:var(--sub); font-size:13px; margin-bottom:8px; }
+  .viewsw { display:flex; gap:6px; margin-top:12px; }
+  .viewsw button.on { background:var(--main); color:#fff; border-color:var(--main); }
+  .banner { background:#eff4ff; border:1px solid #c7d7fe; border-radius:8px; padding:10px 12px; font-size:14px; margin-bottom:8px; }
+  .prog { height:8px; background:#e5e7eb; border-radius:4px; overflow:hidden; margin:6px 0 2px; grid-column:1 / -1; }
+  .prog > div { height:100%; background:var(--ok); }
+  .nums { grid-column:1 / -1; display:flex; flex-wrap:wrap; gap:4px 14px; font-size:13px; }
+  .nums b { font-size:14px; }
+  .tag { display:inline-block; font-size:12px; padding:1px 7px; border-radius:10px; background:#f3e8ff; color:#6b21a8; margin-left:4px; }
+  .files { display:flex; flex-wrap:wrap; gap:6px; margin-top:6px; }
+  .merge label { display:flex; gap:8px; align-items:center; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .merge input { width:auto; }
+  .imgview img { max-width:100%; border:1px solid var(--line); border-radius:8px; }
+
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { border-bottom:1px solid var(--line); padding:8px 6px; text-align:left; vertical-align:top; word-break:break-all; }
+  th { background:#f8fafc; font-weight:600; white-space:nowrap; }
+  .kv th { width:34%; }
+  .scroll { overflow-x:auto; }
+
+  /* 視窗 */
+  .modal { position:fixed; inset:0; background:rgba(0,0,0,.45); display:flex; align-items:flex-start; justify-content:center; padding:24px 10px; overflow-y:auto; z-index:50; }
+  .mbox { background:#fff; border-radius:12px; width:100%; max-width:560px; padding:18px; }
+  .mbox h2 { font-size:18px; margin:0 0 10px; }
+  #toast { position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:#111827; color:#fff; padding:10px 18px; border-radius:20px; font-size:14px; z-index:99; display:none; max-width:90vw; }
+  #busy { position:fixed; inset:0; background:rgba(255,255,255,.5); z-index:98; display:none; align-items:center; justify-content:center; font-weight:600; }
+  .sub h3 { font-size:16px; margin:0 0 8px; }
+  .help h3 { font-size:16px; margin:16px 0 6px; } .help li { margin:4px 0; line-height:1.6; }
+
+  /* 深色模式 */
+  [data-theme=dark] { --bg:#0f172a; --line:#334155; --text:#e5e7eb; --sub:#94a3b8; color-scheme:dark; }
+  [data-theme=dark] button, [data-theme=dark] input, [data-theme=dark] select, [data-theme=dark] textarea,
+  [data-theme=dark] .card, [data-theme=dark] header, [data-theme=dark] nav, [data-theme=dark] .mbox, [data-theme=dark] .seg label { background:#1e293b; color:var(--text); border-color:#334155; }
+  [data-theme=dark] nav button { background:none; }
+  [data-theme=dark] nav button.on { color:#93c5fd; border-bottom-color:#93c5fd; }
+  [data-theme=dark] button.pri, [data-theme=dark] .chip.on, [data-theme=dark] .viewsw button.on { background:var(--main); color:#fff; border-color:var(--main); }
+  [data-theme=dark] button.ok { background:var(--ok); color:#fff; border-color:var(--ok); }
+  [data-theme=dark] button.bad { background:transparent; color:#f87171; border-color:#f87171; }
+  [data-theme=dark] .seg label.on { background:#1e3a8a; color:#bfdbfe; border-color:#3b82f6; }
+  [data-theme=dark] th { background:#0f172a; }
+  [data-theme=dark] .banner { background:#172554; border-color:#1e40af; }
+  [data-theme=dark] .prog { background:#334155; }
+  [data-theme=dark] #busy { background:rgba(0,0,0,.45); }
+  [data-theme=dark] .err { color:#f87171; }
+  /* 報表 */
+  .kpis { display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:12px; }
+  .kpis > div { background:var(--card, #fff); border:1px solid var(--line); border-radius:12px; padding:12px; min-width:0; }
+  [data-theme=dark] .kpis > div { background:#1e293b; }
+  .kpis .k { color:var(--sub); font-size:12px; }
+  .kpis .v { font-size:20px; font-weight:700; margin-top:4px; word-break:break-all; }
+  .kpis .s { color:var(--sub); font-size:12px; margin-top:2px; }
+  .bars { display:flex; align-items:flex-end; gap:6px; height:160px; padding-top:10px; }
+  .bars .b { flex:1 1 0; min-width:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; height:100%; }
+  .bars .col { width:100%; max-width:34px; background:var(--main); border-radius:4px 4px 0 0; position:relative; }
+  .bars .col .inv { position:absolute; left:0; right:0; bottom:0; background:var(--ok); border-radius:4px 4px 0 0; opacity:.85; }
+  .bars .lb { font-size:11px; color:var(--sub); margin-top:4px; white-space:nowrap; }
+  .legend { font-size:12px; color:var(--sub); display:flex; gap:12px; margin-top:6px; }
+  .legend i { display:inline-block; width:10px; height:10px; border-radius:2px; margin-right:4px; vertical-align:-1px; }
+  .permGrid { display:grid; grid-template-columns:1fr 1fr; gap:4px 12px; }
+  .permGrid label { font-weight:400; display:flex; gap:6px; align-items:flex-start; }
+  .permGrid input { width:auto; margin-top:3px; }
+  #roleTable td.y { color:var(--ok); text-align:center; } #roleTable td.n { color:var(--sub); text-align:center; }
+  .themeBtn { position:fixed; top:10px; right:10px; padding:5px 10px; font-size:13px; z-index:5; }
+
+  @media (max-width:640px) {
+    header h1, header .who { flex-basis:100%; }
+    .row2 { grid-template-columns:1fr; }
+    .filters { grid-template-columns:1fr 1fr; }
+    .filters .wide { grid-column:1 / -1; }
+    .filters .kw { grid-column:1 / -1; }
+    .kpis { grid-template-columns:1fr 1fr; }
+    .permGrid { grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="login" class="login" hidden>
+  <button class="btnTheme themeBtn"></button>
+  <h1 id="loginTitle">發票申請系統</h1>
+  <div class="card">
+    <label class="t">帳號</label><input id="lu" autocomplete="username">
+    <label class="t">密碼</label><input id="lp" type="password" autocomplete="current-password">
+    <label class="t" style="font-weight:400"><input type="checkbox" id="lremember" style="width:auto" checked> 記住這台裝置（30 天內自動登入，公用電腦請不要勾）</label>
+    <div class="actions"><button class="pri" id="btnLogin">登入</button></div>
+    <div class="err" id="lerr"></div>
+    <div class="hint" style="margin-top:12px;text-align:center">還沒有帳號？<a href="#" id="toSignup">申請帳號</a>｜<a href="#" id="toReset">忘記帳號或密碼</a>｜<a href="#" id="toSignStatus">查詢申請結果</a></div>
+  </div>
+  <div class="card" id="signupBox" hidden>
+    <h2 style="margin-top:0">申請帳號</h2>
+    <div class="hint">填好送出後，由會計或管理者審核，核准後就可以用這組帳號密碼登入。</div>
+    <label class="t req">帳號（登入用，英文或數字 3～30 碼）</label><input id="suUser" maxlength="30" autocomplete="off">
+    <label class="t req">姓名</label><input id="suName" maxlength="30">
+    <label class="t req">手機</label><input id="suPhone" inputmode="tel" maxlength="12" placeholder="0912345678">
+    <label class="t">Email</label><input id="suEmail" type="email">
+    <label class="t">所屬通路</label><select id="suCh"></select>
+    <div class="hint">沒有固定在哪個通路、會到處支援，請選「通用」。</div>
+    <label class="t req">密碼（至少 8 碼）</label><input id="suPw" type="password" autocomplete="new-password">
+    <label class="t req">再輸入一次密碼</label><input id="suPw2" type="password" autocomplete="new-password">
+    <label class="t">說明（選填，例如到職日、主管是誰）</label><input id="suNote" maxlength="200">
+    <div class="err" id="suErr"></div>
+    <div class="actions"><button id="suBack">回登入</button><button class="pri" id="suOk">送出申請</button></div>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header>
+    <h1 id="appTitle">發票申請系統</h1>
+    <div class="who" id="who"></div>
+    <div class="hbtn"><button class="btnTheme"></button><button id="btnPw">修改密碼</button><button id="btnLogout">登出</button></div>
+  </header>
+  <nav id="tabs"></nav>
+  <main>
+    <!-- 新增申請 -->
+    <section id="tab-new" hidden>
+      <form id="f" class="card" autocomplete="off" novalidate>
+        <div id="editBanner" class="banner" hidden></div>
+        <div id="chPick" hidden><label class="t">這筆申請的通路（你是「通用」人員，可以選這次服務的通路）</label><select name="channel"></select></div>
+        <label class="t req">匯款人類型</label>
+        <div class="seg" data-name="type">
+          <label><input type="radio" name="type" value="個人">個人</label>
+          <label><input type="radio" name="type" value="公司">公司</label>
+        </div>
+        <div id="companyBox" class="row2" hidden>
+          <div><label class="t req" id="lblTax">統一編號</label><input name="taxId" inputmode="numeric" maxlength="8" placeholder="8 碼數字"></div>
+          <div><label class="t req" id="lblTitle">發票抬頭</label><input name="title" maxlength="100" placeholder="公司全名"></div>
+        </div>
+        <div class="row2">
+          <div><label class="t req">匯款時間</label><input name="remitTime" type="datetime-local"></div>
+          <div><label class="t req">匯款帳號後五碼</label><input name="last5" inputmode="numeric" maxlength="5" placeholder="例如 12345"></div>
+        </div>
+        <div class="row2">
+          <div><label class="t req">本次匯款金額</label><input name="amount" inputmode="numeric" placeholder="例如 12000"></div>
+          <div><label class="t">物件總金額</label><input name="total" inputmode="numeric" placeholder="一次付清可留空"></div>
+        </div>
+        <div class="hint">客人分次匯款時，「物件總金額」填整筆總額；之後的匯款請在列表點這筆申請，按「追加下一筆匯款」。</div>
+        <label class="t req">本次是否開發票</label>
+        <div class="seg" data-name="wantInvoice">
+          <label><input type="radio" name="wantInvoice" value="是">這次要開發票</label>
+          <label><input type="radio" name="wantInvoice" value="否">這次先不開（之後一起開）</label>
+        </div>
+        <div class="hint" id="noInvHint" hidden>這筆只通知會計有收到款，不開發票。之後要開發票的那筆匯款，會計可以把這筆金額一起併入。下方發票資料可以先空白。</div>
+        <label class="t req" id="lblDel">發票寄送方式</label>
+        <div class="seg" data-name="delivery">
+          <label id="optCarrier"><input type="radio" name="delivery" value="手機條碼載具">存入手機條碼載具</label>
+          <label><input type="radio" name="delivery" value="Email">寄到 Email</label>
+        </div>
+        <div class="hint" id="companyHint" hidden>公司（打統編）的發票不能存入手機載具，只能寄 Email。</div>
+        <div class="row2">
+          <div id="carrierBox"><label class="t" id="lblCarrier">手機條碼載具</label><input name="carrier" maxlength="8" placeholder="/ABC1234" style="text-transform:uppercase"></div>
+          <div><label class="t" id="lblEmail">Email</label><input name="email" type="email" placeholder="name@example.com"></div>
+        </div>
+        <div class="row2">
+          <div><label class="t req">活動名稱／個人客戶名稱</label><input name="activity" maxlength="60" placeholder="專案活動名稱，或個人客戶姓名"></div>
+          <div><label class="t req">活動日期</label><input name="activityDate" type="date"></div>
+        </div>
+        <label class="t">備註</label><textarea name="note" maxlength="500" placeholder="選填"></textarea>
+        <label class="t">附件照片（選填，例如匯款截圖；圖片或 PDF，每個 5MB 內）</label><input name="attach" type="file" accept="image/*,application/pdf" multiple>
+        <div class="actions">
+          <button type="button" id="btnCancelEdit" hidden>取消修改</button>
+          <button type="submit" class="pri" id="btnSubmit">送出申請</button>
+        </div>
+        <div class="err" id="ferr"></div>
+      </form>
+    </section>
+
+    <!-- 申請列表 -->
+    <section id="tab-list" hidden>
+      <div class="card">
+        <div class="filters">
+          <div class="wide" style="grid-column:span 2"><label class="t">物件（活動／客戶名稱）</label><input id="qitem" placeholder="輸入部分名稱即可"></div>
+          <div class="wide" style="grid-column:span 2"><label class="t">關鍵字</label><input id="qk" placeholder="編號、抬頭、統編、後五碼、發票號碼…"></div>
+          <div id="qapBox"><label class="t">申請人</label><select id="qap"></select></div>
+          <div id="qchBox"><label class="t">通路</label><select id="qch"></select></div>
+          <div><label class="t">日期依據</label><select id="qdf"><option value="remit">匯款日期</option><option value="created">申請日期</option></select></div>
+          <div></div>
+          <div><label class="t">日期（起）</label><input id="qf" type="date"></div>
+          <div><label class="t">日期（迄）</label><input id="qt" type="date"></div>
+          <div><label class="t">&nbsp;</label><button id="btnClear" style="width:100%">清除條件</button></div>
+          <div><label class="t">&nbsp;</label><button class="pri" id="btnQuery" style="width:100%">查詢</button></div>
+        </div>
+        <div class="viewsw"><button id="vDetail" class="on">逐筆明細</button><button id="vCase">依物件彙總</button></div>
+      </div>
+      <div class="banner" id="caseBanner" hidden></div>
+      <button id="bulkAssign" hidden style="margin-bottom:8px"></button>
+      <button id="btnExport" hidden style="margin-bottom:8px">⬇ 匯出 Excel（目前查詢結果）</button>
+      <div class="chips" id="chips"></div>
+      <div class="sumline" id="sumline"></div>
+      <div id="list"></div>
+    </section>
+
+    <!-- 帳號審核 -->
+    <section id="tab-signup" hidden>
+      <div class="card sub">
+        <h3>待審核的帳號申請</h3>
+        <div class="hint">確認申請人是公司同仁後，調整角色和通路，勾選後按「核准」，帳號就會直接建立，申請人用自己設的密碼登入。不是同仁或資料有誤，勾選後按「駁回」並寫原因。</div>
+        <div class="scroll" style="margin-top:10px"><table id="suTable"></table></div>
+        <label class="t">審核意見（駁回必填；核准可留空）</label><input id="suRvNote" maxlength="300">
+        <div class="actions"><button class="bad" id="suReject">駁回勾選的申請</button><button class="pri" id="suApprove">核准勾選的申請</button></div>
+      </div>
+      <div class="card scroll"><div class="sub"><h3>最近處理紀錄</h3></div><table id="suDone"></table></div>
+    </section>
+
+    <!-- 系統管理 -->
+    <section id="tab-admin" hidden>
+      <div class="card sub">
+        <h3 id="uFormTitle">新增帳號</h3>
+        <div class="row2">
+          <div><label class="t req">帳號（登入用）</label><input id="uName" maxlength="30" placeholder="英文或數字"></div>
+          <div><label class="t req">姓名</label><input id="uReal" maxlength="30"></div>
+          <div><label class="t req">角色</label><select id="uRole"></select></div>
+          <div><label class="t">通路</label><select id="uCh"></select></div>
+        </div>
+        <label class="t" id="uPwLbl">密碼（至少 8 碼）</label><input id="uPw" type="text" autocomplete="off">
+        <label class="t"><input type="checkbox" id="uEnabled" style="width:auto" checked> 啟用</label>
+        <div class="actions"><button id="uCancel" hidden>取消修改</button><button class="pri" id="uSave">儲存帳號</button></div>
+      </div>
+      <div class="card scroll"><table id="userTable"></table></div>
+
+      <div class="card sub">
+        <h3 id="rFormTitle">職務角色與權限</h3>
+        <div class="hint">每個帳號選一個角色，角色決定他看得到哪些資料、可以做哪些事。「管理者」是內建角色，固定擁有全部權限。</div>
+        <div class="row2">
+          <div><label class="t req">角色名稱</label><input id="rName" maxlength="20" placeholder="例如：開票會計"></div>
+          <div><label class="t req">資料範圍</label><select id="rScope"><option value="自己">自己（只看自己申請或接手的）</option><option value="同通路">同通路（看同一個通路的全部）</option><option value="全部">全部（所有通路）</option></select></div>
+        </div>
+        <label class="t">說明</label><input id="rDesc" maxlength="60" placeholder="這個角色負責什麼">
+        <label class="t">可以做的事</label><div id="rPerms" class="permGrid"></div>
+        <label class="t"><input type="checkbox" id="rEnabled" style="width:auto" checked> 啟用</label>
+        <div class="actions"><button id="rCancel" hidden>取消修改</button><button class="pri" id="rSave">儲存角色</button></div>
+        <div class="scroll" style="margin-top:12px"><table id="roleTable"></table></div>
+      </div>
+
+      <div class="card sub">
+        <h3>通路</h3>
+        <div class="row2"><div><input id="cName" placeholder="新增通路名稱"></div><div><button class="pri" id="cAdd">新增通路</button></div></div>
+        <div class="scroll" style="margin-top:10px"><table id="chTable"></table></div>
+      </div>
+
+      <div class="card sub">
+        <h3>系統設定</h3>
+        <label class="t">公司名稱</label><input id="sCompany">
+        <label class="t">會計通知 Email（有新申請時寄信；多個用逗號分隔；空白＝不寄）</label><input id="sMail">
+        <label class="t">發票圖檔資料夾（貼上雲端硬碟資料夾網址）</label><input id="sFolder" placeholder="https://drive.google.com/drive/folders/...">
+        <div class="hint">會計上傳的發票圖檔會存在這裡，檔名開頭是申請編號和發票號碼。資料夾請不要公開分享。</div>
+        <div class="actions"><button class="pri" id="sSave">儲存設定</button></div>
+      </div>
+
+      <div class="card sub">
+        <h3>操作紀錄（最近 300 筆）</h3>
+        <button id="btnLogs">載入操作紀錄</button>
+        <div class="scroll" style="margin-top:10px"><table id="logTable"></table></div>
+      </div>
+    </section>
+
+    <!-- 報表 -->
+    <section id="tab-report" hidden>
+      <div class="card">
+        <div class="filters">
+          <div><label class="t">期間</label><select id="rpPeriod"><option value="this">本月</option><option value="last">上月</option><option value="year">今年</option><option value="all">全部</option><option value="custom">自訂</option></select></div>
+          <div><label class="t">匯款日期（起）</label><input id="rpFrom" type="date"></div>
+          <div><label class="t">匯款日期（迄）</label><input id="rpTo" type="date"></div>
+          <div id="rpChBox"><label class="t">通路</label><select id="rpCh"></select></div>
+        </div>
+        <div class="actions" style="margin-top:10px"><button id="rpExport" hidden>⬇ 匯出 Excel</button><button class="pri" id="rpGo">更新報表</button></div>
+        <div class="hint" id="rpScope"></div>
+      </div>
+      <div class="kpis" id="rpKpi"></div>
+      <div class="card"><div class="sub"><h3>近 12 個月趨勢（依匯款日期）</h3></div><div class="bars" id="rpTrend"></div>
+        <div class="legend"><span><i style="background:var(--main)"></i>申請金額</span><span><i style="background:var(--ok)"></i>已開發票</span></div></div>
+      <div class="card scroll"><div class="sub"><h3>各通路</h3></div><table id="rpCh2"></table></div>
+      <div class="card scroll"><div class="sub"><h3>各申請人（前 15 名）</h3></div><table id="rpAp"></table></div>
+      <div class="card"><div class="sub"><h3>狀態分布</h3></div><div class="chips" id="rpSt" style="margin:0"></div></div>
+      <div class="card scroll"><div class="sub"><h3 id="rpOpenT">尚未收齊的物件</h3></div><table id="rpOpen"></table></div>
+      <div class="card scroll"><div class="sub"><h3 id="rpStaleT">超過 3 天還沒處理的申請</h3></div><table id="rpStale"></table></div>
+    </section>
+
+    <!-- 操作說明 -->
+    <section id="tab-help" hidden><div class="card help" id="helpBox"></div></section>
+  </main>
+</div>
+
+<div id="modal" class="modal" hidden><div class="mbox" id="mbox"></div></div>
+<div id="toast"></div>
+<div id="busy">處理中…</div>
+
+<script>
+var TOKEN = null, BOOT = null, EDIT_ID = null, APPEND_CASE = null, LIST = [], CASES = {}, CASE_LIST = [], VIEW = 'detail', CASE_FILTER = '', QSTATUS = '', ADMIN = null, USER_EDIT = null;
+var STATUSES = ['待審核', '已對帳', '已開立', '退回', '作廢', '已退款'];
+
+function $(s) { return document.querySelector(s); }
+function $$(s) { return Array.prototype.slice.call(document.querySelectorAll(s)); }
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function money(n) { return Number(n || 0).toLocaleString('zh-TW'); }
+function today() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function toast(msg) { var t = $('#toast'); t.textContent = msg; t.style.display = 'block'; clearTimeout(t._h); t._h = setTimeout(function () { t.style.display = 'none'; }, 3000); }
+function busy(on) { $('#busy').style.display = on ? 'flex' : 'none'; }
+function store(k, v) { try { if (v == null) sessionStorage.removeItem(k); else sessionStorage.setItem(k, v); } catch (e) {} }
+function load(k) { try { return sessionStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+/* ---------- 深色／淺色：記在這台裝置，第一次依手機或電腦的系統設定 ---------- */
+function applyTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  $$('.btnTheme').forEach(function (b) { b.textContent = t === 'dark' ? '☀️ 淺色' : '🌙 深色'; });
+}
+(function initTheme() {
+  var t = lsGet('inv_theme');
+  if (!t) { try { t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'; } catch (e) { t = 'light'; } }
+  applyTheme(t);
+  $$('.btnTheme').forEach(function (b) {
+    b.onclick = function () {
+      var n = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+      lsSet('inv_theme', n); applyTheme(n);
+    };
+  });
+})();
+var RESUMING = null;
+/** 用記住的裝置重新取得登入（登入逾時或重新打開網頁時） */
+function resume() {
+  var dev = lsGet('inv_device');
+  if (!dev) return Promise.reject(new Error('no device'));
+  if (RESUMING) return RESUMING;
+  RESUMING = new Promise(function (res, rej) {
+    google.script.run.withSuccessHandler(function (r) { RESUMING = null; TOKEN = r.token; store('inv_token', TOKEN); res(r); })
+      .withFailureHandler(function (e) { RESUMING = null; lsSet('inv_device', null); rej(e); }).apiResume(dev);
+  });
+  return RESUMING;
+}
+
+/** 呼叫後端 */
+function call(fn) {
+  var args = Array.prototype.slice.call(arguments, 1);
+  busy(true);
+  return new Promise(function (res, rej) {
+    var r = google.script.run.withSuccessHandler(function (x) { busy(false); res(x); })
+      .withFailureHandler(function (err) {
+        busy(false);
+        var m = (err && err.message) || String(err);
+        if (m.indexOf('SESSION_EXPIRED') >= 0) {
+          if (lsGet('inv_device')) {
+            resume().then(function () { toast('已自動重新登入，請再操作一次'); rej(new Error('已自動重新登入，請再操作一次')); })
+              .catch(function () { toLogin('登入已逾時，請重新登入'); rej(new Error('登入已逾時')); });
+            return;
+          }
+          toLogin('登入已逾時，請重新登入'); m = '登入已逾時';
+        }
+        rej(new Error(m.replace(/^(Exception|Error):\s*/, '')));
+      });
+    r[fn].apply(r, args);
+  });
+}
+
+/* ---------- 視窗 ---------- */
+function openModal(html) { $('#mbox').innerHTML = html; $('#modal').hidden = false; }
+function closeModal() { $('#modal').hidden = true; $('#mbox').innerHTML = ''; }
+$('#modal').addEventListener('click', function (e) { if (e.target.id === 'modal') closeModal(); });
+function confirmBox(title, msg, okText) {
+  return new Promise(function (res) {
+    openModal('<h2>' + esc(title) + '</h2><div style="white-space:pre-line">' + esc(msg) + '</div>' +
+      '<div class="actions"><button id="cNo">取消</button><button class="pri" id="cYes">' + esc(okText || '確定') + '</button></div>');
+    $('#cNo').onclick = function () { closeModal(); res(false); };
+    $('#cYes').onclick = function () { closeModal(); res(true); };
+  });
+}
+
+/* ---------- 登入 ---------- */
+function toLogin(msg) {
+  TOKEN = null; BOOT = null; store('inv_token', null);
+  closeModal();
+  $('#app').hidden = true; $('#login').hidden = false;
+  $('#lerr').textContent = msg || '';
+  $('#lp').value = '';
+}
+$('#btnLogin').onclick = doLogin;
+$('#lp').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
+function doLogin() {
+  $('#lerr').textContent = '';
+  call('apiLogin', $('#lu').value, $('#lp').value, $('#lremember').checked).then(function (r) {
+    TOKEN = r.token; store('inv_token', TOKEN); lsSet('inv_device', r.deviceToken || null); start(r.boot);
+  }).catch(function (e) { $('#lerr').textContent = e.message; });
+}
+$('#btnLogout').onclick = function () {
+  var dev = lsGet('inv_device');
+  lsSet('inv_device', null);
+  call('apiLogout', TOKEN, dev).finally(function () { toLogin('已登出，這台裝置不會再自動登入'); });
+};
+
+$('#btnPw').onclick = function () {
+  openModal('<h2>修改密碼</h2><label class="t">目前密碼</label><input id="p0" type="password">' +
+    '<label class="t">新密碼（至少 8 碼）</label><input id="p1" type="password"><label class="t">再輸入一次新密碼</label><input id="p2" type="password">' +
+    '<div class="err" id="perr"></div><div class="actions"><button onclick="closeModal()">取消</button><button class="pri" id="pOk">儲存</button></div>');
+  $('#pOk').onclick = function () {
+    if ($('#p1').value !== $('#p2').value) { $('#perr').textContent = '兩次輸入的新密碼不一樣'; return; }
+    call('apiChangePassword', TOKEN, $('#p0').value, $('#p1').value).then(function () { closeModal(); toast('密碼已更新'); })
+      .catch(function (e) { $('#perr').textContent = e.message; });
+  };
+};
+
+/* ---------- 進入系統 ---------- */
+function start(boot) {
+  BOOT = boot;
+  var p = boot.perms, u = boot.user;
+  $('#login').hidden = true; $('#app').hidden = false;
+  $('#appTitle').textContent = (boot.company ? boot.company + '｜' : '') + '發票申請系統';
+  document.title = $('#appTitle').textContent;
+  $('#who').textContent = u.name + '・' + u.role + (u.channel ? '・' + u.channel : '');
+  var tabs = [['new', '新增申請'], ['list', p.canProcess ? '申請處理' : '我的申請']];
+  if (p.can.report) tabs.push(['report', '報表']);
+  if (p.can.signup) tabs.push(['signup', '帳號審核' + (boot.pendingSignups ? '（' + boot.pendingSignups + '）' : '')]);
+  if (p.isAdmin) tabs.push(['admin', '系統管理']);
+  tabs.push(['help', '操作說明']);
+  $('#tabs').innerHTML = tabs.map(function (t) { return '<button data-tab="' + t[0] + '">' + t[1] + '</button>'; }).join('');
+  $$('#tabs button').forEach(function (b) { b.onclick = function () { showTab(b.dataset.tab); }; });
+  $('#qchBox').hidden = !p.viewAll;
+  $('#qapBox').hidden = !(p.viewAll || p.viewChannel);
+  $('#btnExport').hidden = !p.can.export;
+  $('#rpExport').hidden = !p.can.export;
+  if (!p.can.submit) $$('#tabs button')[0].hidden = true;
+  $('#qch').innerHTML = '<option value="">全部</option>' + boot.channels.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+  resetForm();
+  renderHelp();
+  showTab(p.canProcess || !p.can.submit ? 'list' : 'new');
+}
+
+function showTab(name) {
+  $$('#tabs button').forEach(function (b) { b.classList.toggle('on', b.dataset.tab === name); });
+  ['new', 'list', 'report', 'signup', 'admin', 'help'].forEach(function (t) { $('#tab-' + t).hidden = t !== name; });
+  if (name === 'report') { if (!$('#rpFrom').value && $('#rpPeriod').value === 'this') setPeriod(); loadReport(); }
+  if (name === 'list') query();
+  if (name === 'admin') loadAdmin();
+  if (name === 'signup') loadSignups();
+  window.scrollTo(0, 0);
+}
+
+/* ---------- 申請表單 ---------- */
+var F = $('#f');
+function val(n) { var el = F.elements[n]; if (el instanceof RadioNodeList) return el.value; return el.value; }
+function setVal(n, v) { var el = F.elements[n]; if (el instanceof RadioNodeList) { el.value = v; } else { el.value = v == null ? '' : v; } }
+
+function refreshForm() {
+  var type = val('type'), del = val('delivery');
+  if (type === '公司' && del === '手機條碼載具') { setVal('delivery', 'Email'); del = 'Email'; }
+  $('#companyBox').hidden = type !== '公司';
+  $('#companyHint').hidden = type !== '公司';
+  $('#optCarrier').classList.toggle('dis', type === '公司');
+  F.querySelector('input[value="手機條碼載具"]').disabled = type === '公司';
+  $('#carrierBox').hidden = type === '公司';
+  var need = val('wantInvoice') !== '否';
+  $('#noInvHint').hidden = need;
+  ['#lblTax', '#lblTitle', '#lblDel'].forEach(function (s) { $(s).classList.toggle('req', need); });
+  $('#lblCarrier').classList.toggle('req', need && del === '手機條碼載具');
+  $('#lblEmail').classList.toggle('req', need && del === 'Email');
+  $$('.seg label').forEach(function (l) { var i = l.querySelector('input'); if (i) l.classList.toggle('on', i.checked); });
+}
+F.addEventListener('change', refreshForm);
+F.elements.carrier.addEventListener('input', function (e) { e.target.value = e.target.value.toUpperCase(); });
+
+function resetForm() {
+  F.reset(); EDIT_ID = null; APPEND_CASE = null;
+  setVal('type', '個人'); setVal('delivery', '手機條碼載具'); setVal('wantInvoice', '是');
+  $('#editBanner').hidden = true; $('#btnCancelEdit').hidden = true;
+  $('#btnSubmit').textContent = '送出申請';
+  $('#ferr').textContent = '';
+  if (BOOT) {
+    F.elements.channel.innerHTML = '<option value="' + esc(BOOT.general) + '">' + esc(BOOT.general) + '（不指定）</option>' + BOOT.channels.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+    $('#chPick').hidden = !BOOT.isGeneral;
+  }
+  refreshForm();
+}
+$('#btnCancelEdit').onclick = function () { resetForm(); showTab('list'); };
+
+/** 可以回覆、補附件、修改重送：會計／管理者、申請人、接手人、同通路主管 */
+function canTouch(x) {
+  var p = BOOT.perms, me = BOOT.user.username.toLowerCase();
+  return inScope(x) && (p.canProcess || x.applicant.toLowerCase() === me || (x.handler || '').toLowerCase() === me || p.viewChannel);
+}
+/** 申請在不在自己的資料範圍（列表裡出現的都是後端篩過的，這裡只是保險） */
+function inScope(x) {
+  var p = BOOT.perms, me = BOOT.user.username.toLowerCase();
+  return p.viewAll || x.applicant.toLowerCase() === me || (x.handler || '').toLowerCase() === me || (p.viewChannel && x.channel === BOOT.user.channel);
+}
+/** 可以指定接手人：會計／管理者、同通路主管 */
+function canAssign(x) {
+  return BOOT.perms.can.assign && inScope(x);
+}
+
+function checkTaxId(id) {
+  if (!/^\d{8}$/.test(id)) return false;
+  var w = [1, 2, 1, 2, 1, 2, 4, 1], sum = 0;
+  for (var i = 0; i < 8; i++) { var p = Number(id[i]) * w[i]; sum += Math.floor(p / 10) + p % 10; }
+  return sum % 5 === 0 || (id[6] === '7' && (sum + 1) % 5 === 0);
+}
+
+function collect() {
+  return {
+    type: val('type'), taxId: val('taxId').trim(), title: val('title').trim(), remitTime: val('remitTime'),
+    last5: val('last5').trim(), amount: val('amount').replace(/[,\s]/g, ''), total: val('total').replace(/[,\s]/g, ''), delivery: val('delivery'),
+    carrier: val('carrier').trim().toUpperCase(), email: val('email').trim(), wantInvoice: val('wantInvoice') || '是', activity: val('activity').trim(), activityDate: val('activityDate'), note: val('note').trim(),
+    channel: BOOT && BOOT.isGeneral && !APPEND_CASE ? F.elements.channel.value : undefined
+  };
+}
+
+function clientCheck(d) {
+  var e = [];
+  if (d.type !== '公司' && d.type !== '個人') e.push('請選擇匯款人類型');
+  var need = d.wantInvoice !== '否';
+  if (d.type === '公司') {
+    if ((need || d.taxId) && !checkTaxId(d.taxId)) e.push('統一編號錯誤（須 8 碼數字，且通過檢查碼）');
+    if (need && !d.title) e.push('請填發票抬頭');
+  }
+  if (!d.remitTime) e.push('請填匯款時間');
+  else if (new Date(d.remitTime).getTime() > Date.now() + 600000) e.push('匯款時間不能晚於現在');
+  if (!/^\d{5}$/.test(d.last5)) e.push('匯款帳號後五碼須為 5 碼數字');
+  if (!/^[1-9]\d{0,7}$/.test(d.amount)) e.push('本次匯款金額須為正整數');
+  if (d.total && !/^[1-9]\d{0,7}$/.test(d.total)) e.push('物件總金額須為正整數');
+  else if (d.total && Number(d.total) < Number(d.amount)) e.push('物件總金額不能小於本次匯款金額');
+  if (need && d.delivery === '手機條碼載具' && !d.carrier) e.push('請填手機條碼載具');
+  if (need && d.delivery === 'Email' && !d.email) e.push('請填 Email');
+  if (d.type !== '公司' && d.carrier && !/^\/[0-9A-Z+\-.]{7}$/.test(d.carrier)) e.push('手機條碼載具格式錯誤（/ 開頭共 8 碼，例如 /ABC1234）');
+  if (d.email && !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(d.email)) e.push('Email 格式錯誤');
+  if (!d.activity) e.push('請填活動名稱（或個人客戶名稱）');
+  if (!d.activityDate) e.push('請填活動日期');
+  return e;
+}
+
+F.addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  var d = collect(), e = clientCheck(d);
+  var files = Array.prototype.slice.call(F.elements.attach.files);
+  files.forEach(function (f) { if (f.size > 5 * 1024 * 1024) e.push('附件超過 5MB：' + f.name); });
+  if (files.length > 5) e.push('附件一次最多 5 個');
+  $('#ferr').textContent = e.join('\n');
+  if (e.length) return;
+  send(d, false, files);
+});
+
+function send(d, confirmDup, files) {
+  files = files || [];
+  if (APPEND_CASE) d.caseId = APPEND_CASE;
+  var p = EDIT_ID ? call('apiResubmit', TOKEN, EDIT_ID, d, confirmDup) : call('apiSubmit', TOKEN, d, confirmDup);
+  p.then(function (r) {
+    if (r.needConfirm) {
+      confirmBox('請再確認一次', r.msgs.join('\n\n') + '\n\n確定資料正確，仍要送出嗎？', '仍要送出')
+        .then(function (yes) { if (yes) send(d, true, files); });
+      return;
+    }
+    var wasEdit = !!EDIT_ID, wasAppend = !!APPEND_CASE;
+    resetForm();
+    var upMsg = '';
+    uploadFiles(r.id, files, 'apply').then(function (n) { if (n) upMsg = '已上傳 ' + n + ' 個附件。'; })
+      .catch(function (e) { upMsg = '申請已送出，但附件上傳失敗：' + e.message + '。請點開這筆申請重新上傳。'; })
+      .then(function () {
+        openModal('<h2>' + (wasEdit ? '已重新送出' : wasAppend ? '追加匯款已送出' : '申請已送出') + '</h2><p>申請編號：<b>' + esc(r.id) + '</b>' +
+          (r.caseId ? '（案件 ' + esc(r.caseId) + '）' : '') + '</p>' + (upMsg ? '<p class="hint">' + esc(upMsg) + '</p>' : '') +
+          '<p class="hint">會計處理後，可以在「' + (BOOT.perms.canProcess ? '申請處理' : '我的申請') + '」看到狀態。</p>' +
+          '<div class="actions"><button onclick="closeModal()">繼續新增</button><button class="pri" onclick="closeModal();showTab(\'list\')">查看列表</button></div>');
+      });
+  }).catch(function (e) { $('#ferr').textContent = e.message; });
+}
+
+/* ---------- 列表 ---------- */
+$('#btnQuery').onclick = function () { query(); };
+$('#qk').addEventListener('keydown', function (e) { if (e.key === 'Enter') query(); });
+$('#qitem').addEventListener('keydown', function (e) { if (e.key === 'Enter') query(); });
+$('#btnClear').onclick = function () {
+  ['#qk', '#qitem', '#qf', '#qt'].forEach(function (s) { $(s).value = ''; });
+  $('#qap').value = ''; $('#qch').value = ''; $('#qdf').value = 'remit'; QSTATUS = ''; CASE_FILTER = ''; query();
+};
+$('#vDetail').onclick = function () { VIEW = 'detail'; render(); };
+$('#bulkAssign').onclick = function () {
+  var u = $('#qap').value, a = (LAST.applicants || []).filter(function (x) { return x.username === u; })[0];
+  if (a) assignForm({ fromUser: u, label: '目前由 ' + a.name + ' 負責的所有申請（包含他接手中的；只限你有權限的部分）' });
+};
+$('#vCase').onclick = function () { VIEW = 'case'; render(); };
+
+function qFilter() {
+  return { keyword: $('#qk').value, item: $('#qitem').value, applicant: $('#qap').value, channel: $('#qch').value,
+    dateField: $('#qdf').value, from: $('#qf').value, to: $('#qt').value, status: QSTATUS, caseId: CASE_FILTER };
+}
+function query() {
+  call('apiList', TOKEN, { keyword: $('#qk').value, item: $('#qitem').value, applicant: $('#qap').value, channel: $('#qch').value,
+    dateField: $('#qdf').value, from: $('#qf').value, to: $('#qt').value, status: QSTATUS, caseId: CASE_FILTER })
+    .then(function (r) { LAST = r; render(); }).catch(function (e) { toast(e.message); });
+}
+var LAST = null;
+function render() {
+  var r = LAST; if (!r) return;
+  LIST = r.list; CASE_LIST = r.cases; CASES = {};
+  r.cases.forEach(function (c) { CASES[c.caseId] = c; });
+  var cur = $('#qap').value;
+  $('#qap').innerHTML = '<option value="">全部</option>' + r.applicants.map(function (a) { return '<option value="' + esc(a.username) + '">' + esc(a.name) + '</option>'; }).join('');
+  $('#qap').value = cur;
+  $('#vDetail').classList.toggle('on', VIEW === 'detail'); $('#vCase').classList.toggle('on', VIEW === 'case');
+  $('#caseBanner').hidden = !CASE_FILTER;
+  if (CASE_FILTER) {
+    var c0 = CASES[CASE_FILTER];
+    $('#caseBanner').innerHTML = '只顯示案件 <b>' + esc(CASE_FILTER) + '</b>' + (c0 ? '（' + esc(c0.name) + '）' : '') + ' <button id="btnCaseClear" style="margin-left:8px;padding:3px 10px">顯示全部</button>';
+    $('#btnCaseClear').onclick = function () { CASE_FILTER = ''; query(); };
+  }
+  var keys = ['全部'].concat(STATUSES).concat(['退費待處理']).concat(BOOT.perms.can.del ? ['已刪除'] : []);
+  $('#chips').innerHTML = keys.map(function (k) {
+    var v = k === '全部' ? '' : k;
+    return '<button class="chip' + (QSTATUS === v ? ' on' : '') + '" data-s="' + v + '">' + k + ' ' + (r.counts[k] || 0) + '</button>';
+  }).join('');
+  $$('#chips .chip').forEach(function (b) { b.onclick = function () { QSTATUS = b.dataset.s; query(); }; });
+  var apUser = $('#qap').value, ap = r.applicants.filter(function (a) { return a.username === apUser; })[0];
+  $('#bulkAssign').hidden = !(ap && BOOT.perms.can.assign);
+  if (ap) $('#bulkAssign').textContent = '把「' + ap.name + '」的申請指定給其他同事接手';
+  if (VIEW === 'case') return renderCases(r);
+  $('#sumline').textContent = '共 ' + r.total + ' 筆，本次匯款金額合計 $' + money(r.sum) + '（不含退回、作廢）' + (r.total > r.limit ? '。只顯示最新 ' + r.limit + ' 筆，請用條件縮小範圍。' : '');
+  if (!LIST.length) { $('#list').innerHTML = '<div class="card hint">沒有符合的申請。</div>'; return; }
+  $('#list').innerHTML = LIST.map(function (x, i) {
+    var multi = x.total !== x.amount || (CASES[x.caseId] && CASES[x.caseId].count > 1);
+    return '<div class="card item" data-i="' + i + '">' +
+      '<div><b>' + esc(x.id) + '</b><span class="badge b-' + esc(x.status) + '">' + esc(x.status) + '</span>' +
+      (x.wantInvoice === '否' && !x.invoiceNo ? '<span class="tag">本次不開票</span>' : '') + (/意見（/.test(x.accNote) ? '<span class="tag" style="background:#fef3c7;color:#92400e">💬有意見</span>' : '') +
+      (x.refundStatus === '待處理' ? '<span class="tag" style="background:#fee2e2;color:#991b1b">↩ 退費待處理</span>' : '') +
+      (x.allowance ? '<span class="tag">已折讓 $' + money(x.allowance) + '</span>' : '') + (x.files.length + x.attachments.length ? '<span class="tag">📎' + (x.files.length + x.attachments.length) + '</span>' : '') + '</div>' +
+      '<div class="amt">$' + money(x.amount) + '</div>' +
+      '<div style="grid-column:1/-1">' + esc(x.activity) + '｜' + esc(x.type === '公司' ? x.title + '（' + x.taxId + '）' : '個人') +
+      (multi ? '｜<span class="hint">分次・總額 $' + money(x.total) + '・案件 ' + esc(x.caseId) + '</span>' : '') + '</div>' +
+      '<div class="meta">' + esc(x.channel) + '・' + (x.handlerName ? '原申請人 ' : '') + esc(x.applicantName) + '・匯款 ' + esc(x.remitTime) + '・後五碼 ' + esc(x.last5) + '・申請 ' + esc(x.createdAt) +
+      (x.handlerName ? '・接手 ' + esc(x.handlerName) : '') + (x.invoiceNo ? '・發票 ' + esc(x.invoiceNo) : '') + '</div></div>';
+  }).join('');
+  $$('#list .item').forEach(function (el) { el.onclick = function () { detail(LIST[Number(el.dataset.i)]); }; });
+}
+
+function renderCases(r) {
+  var t = { total: 0, applied: 0, confirmed: 0, remain: 0 };
+  CASE_LIST.forEach(function (c) { t.total += c.total; t.applied += c.applied; t.confirmed += c.confirmed; t.remain += Math.max(c.remain, 0); });
+  $('#sumline').textContent = '共 ' + CASE_LIST.length + ' 個物件｜總金額 $' + money(t.total) + '｜已申請 $' + money(t.applied) + '｜已確認入帳 $' + money(t.confirmed) + '｜尚未申請 $' + money(t.remain) +
+    '（彙總會計算這個物件的所有匯款，不受日期條件影響）';
+  if (!CASE_LIST.length) { $('#list').innerHTML = '<div class="card hint">沒有符合的物件。</div>'; return; }
+  $('#list').innerHTML = CASE_LIST.map(function (c, i) {
+    var pct = c.total ? Math.min(100, Math.round(c.applied / c.total * 100)) : 0;
+    return '<div class="card item" data-c="' + i + '">' +
+      '<div><b>' + esc(c.name) + '</b> <span class="hint">' + esc(c.caseId) + '</span></div>' +
+      '<div class="amt">$' + money(c.total) + '</div>' +
+      '<div class="prog"><div style="width:' + pct + '%"></div></div>' +
+      '<div class="nums"><span>已申請 <b>$' + money(c.applied) + '</b>（' + c.count + ' 筆）</span><span>已確認入帳 <b>$' + money(c.confirmed) + '</b></span>' +
+      '<span>已開發票 <b>$' + money(c.invoiced) + '</b></span>' + (c.allowance ? '<span>已折讓 <b>$' + money(c.allowance) + '</b></span>' : '') + '<span>已入帳未開票 <b>$' + money(c.notInvoiced) + '</b></span>' +
+      (c.refunded ? '<span>已退款 <b>$' + money(c.refunded) + '</b></span><span>扣手續費／匯費 <b>$' + money(c.fees) + '</b></span>' : '') +
+      '<span>審核中 <b>$' + money(c.pending) + '</b></span>' + (c.applied === 0 && c.refunded > 0 ? '<span style="color:var(--bad)"><b>已取消並退款</b></span>' : '<span style="color:' + (c.remain < 0 ? 'var(--bad)' : 'inherit') + '">' + (c.remain < 0 ? '超出總額' : '尚未申請') + ' <b>$' + money(Math.abs(c.remain)) + '</b></span>') + '</div>' +
+      '<div class="meta">' + esc(c.channel) + '・' + esc(c.applicants.join('、')) + '・最後匯款 ' + esc(c.lastRemit) + '</div>' +
+      '<div class="actions" style="grid-column:1/-1;margin-top:6px"><button data-show="' + i + '">查看各筆匯款</button>' +
+      (c.remain > 0 && !(c.applied === 0 && c.refunded > 0) ? '<button class="pri" data-app="' + i + '">追加下一筆匯款</button>' : '') + '</div></div>';
+  }).join('');
+  $$('#list [data-show]').forEach(function (b) { b.onclick = function () { CASE_FILTER = CASE_LIST[Number(b.dataset.show)].caseId; VIEW = 'detail'; QSTATUS = ''; query(); }; });
+  $$('#list [data-app]').forEach(function (b) { b.onclick = function () { startAppend(CASE_LIST[Number(b.dataset.app)]); }; });
+}
+
+function detail(x) {
+  var p = BOOT.perms;
+  var rows = [['申請編號', x.id], ['狀態', x.status], ['通路／申請人', x.channel + '／' + x.applicantName], ['申請時間', x.createdAt],
+    ['匯款人類型', x.type], ['統一編號', x.taxId], ['發票抬頭', x.title], ['匯款時間', x.remitTime], ['匯款帳號後五碼', x.last5],
+    ['本次匯款金額', '$' + money(x.amount)], ['物件總金額', '$' + money(x.total)], ['案件編號', x.caseId],
+    ['案件累計', CASES[x.caseId] ? '已申請 $' + money(CASES[x.caseId].applied) + '（' + CASES[x.caseId].count + ' 筆）｜已確認入帳 $' + money(CASES[x.caseId].confirmed) + '｜' + (CASES[x.caseId].remain < 0 ? '超出總額 $' + money(-CASES[x.caseId].remain) : '尚未申請 $' + money(CASES[x.caseId].remain)) : ''],
+    ['本次開發票', x.wantInvoice === '否' ? '否（之後一起開）' : '是'],
+    ['發票寄送方式', x.delivery], ['手機條碼載具', x.carrier], ['Email', x.email],
+    ['活動／客戶', x.activity + (x.activityDate ? '（' + x.activityDate + '）' : '')], ['現場備註', x.note],
+    ['原申請人', x.handlerName || x.handoverLog ? x.applicantName : ''],
+    ['目前接手人', x.handlerName],
+    ['接手紀錄', x.handoverLog],
+    ['對帳人', x.checker ? x.checker + '（' + x.checkedAt + '）' : ''], ['發票號碼', x.invoiceNo], ['發票開立日期', x.invoiceDate],
+    ['發票金額', x.invoiceAmount === '' ? '' : (x.invoiceAmount === 0 ? '已併入同案件的另一張發票' : '$' + money(x.invoiceAmount))],
+    ['退費申請', x.refundStatus ? (x.refundType === '作廢' ? '全額退費（發票作廢）' : '部分退費（折讓）') + ' $' + money(x.refundAmount) + '｜' + x.refundStatus + '\n原因：' + x.refundReason + '\n' + x.refundBy + ' ' + x.refundAt : ''],
+    ['已折讓', x.allowance ? '$' + money(x.allowance) + (x.allowanceNo ? '（單號 ' + x.allowanceNo + '）' : '') : ''],
+    ['退款紀錄', x.refundDate ? x.refundDate + '｜基準 $' + money(x.refundBase) + ' − 手續費 $' + money(x.refundFee) + ' − 匯費 $' + money(x.refundWire) + ' ＝ 實退 $' + money(x.refundNet) + '\n經手：' + x.refundStaff + (x.refundNote ? '｜' + x.refundNote : '') : ''],
+    ['刪除資訊', x.status === '已刪除' ? x.deletedBy + ' ' + x.deletedAt + '\n原因：' + x.deleteReason : ''],
+    ['意見與處理紀錄', x.accNote], ['最後更新', x.updatedAt + ' ' + x.updatedBy]];
+  var html = '<h2>' + esc(x.id) + '<span class="badge b-' + esc(x.status) + '">' + esc(x.status) + '</span></h2><table class="kv">' +
+    rows.filter(function (r) { return r[1] !== '' && r[1] != null; }).map(function (r) {
+      return '<tr><th>' + esc(r[0]) + '</th><td style="white-space:pre-line">' + esc(r[1]) + '</td></tr>';
+    }).join('') + '</table>' +
+    (x.files.length ? '<div class="t" style="font-weight:600;margin-top:10px">發票圖檔</div><div class="files">' + x.files.map(function (f, i) {
+      return '<button data-file="' + esc(f) + '">查看圖檔 ' + (i + 1) + '</button>' + (p.can.issue ? '<button class="bad" data-rmfile="' + esc(f) + '">移除 ' + (i + 1) + '</button>' : '');
+    }).join('') + '</div>' : '');
+  var canAtt = canTouch(x);
+  html += '<div class="t" style="font-weight:600;margin-top:10px">申請附件</div><div class="files">' +
+    (x.attachments.length ? x.attachments.map(function (f, i) {
+      return '<button data-file="' + esc(f) + '">查看附件 ' + (i + 1) + '</button>' + (canAtt ? '<button class="bad" data-rmfile="' + esc(f) + '">移除 ' + (i + 1) + '</button>' : '');
+    }).join('') : '<span class="hint">沒有附件</span>') + '</div>' +
+    (canAtt ? '<div class="files"><input type="file" id="dAttach" accept="image/*,application/pdf" multiple style="max-width:280px"><button id="dAttachBtn">上傳附件</button></div>' : '') +
+    '<div class="actions">';
+  var btns = [];
+  var c = p.can, sc = inScope(x);
+  if (sc) {
+    if (c.check && x.status === '待審核') btns.push('<button class="pri" data-a="對帳">確認已入帳</button>');
+    if (c.issue && (x.status === '待審核' || x.status === '已對帳')) btns.push('<button class="ok" data-a="開立">' + (x.wantInvoice === '否' ? '仍要開發票' : '回填發票號碼') + '</button>');
+    if (c.comment && (x.status === '待審核' || x.status === '已對帳')) btns.push('<button class="bad" data-a="退回">退回</button>');
+    if (c.voidAllow && x.status === '已開立' && x.refundStatus === '待處理') {
+      btns.push(x.refundType === '折讓' ? '<button class="ok" data-a="折讓">完成折讓</button>' : '<button class="bad" data-a="作廢">完成作廢（全額退費）</button>', '<button data-a="駁回退費">駁回退費申請</button>');
+    }
+    if (c.issue && x.status === '已開立') btns.push('<button class="ok" data-a="修改發票">修改發票／上傳圖檔</button>');
+    if (c.voidAllow && x.status === '已開立' && x.refundStatus !== '待處理') btns.push('<button data-a="折讓">登記折讓</button>', '<button class="bad" data-a="作廢">作廢</button>');
+    if (c.refund && !x.refundDate && (['待審核', '已對帳', '作廢'].indexOf(x.status) >= 0 || (x.status === '已開立' && x.allowance > 0))) btns.push('<button class="bad" data-a="refundMoney">退款（客人取消）</button>');
+    if (c.del && ['待審核', '已對帳', '退回', '作廢'].indexOf(x.status) >= 0) btns.push('<button class="bad" data-a="刪除">刪除（可還原）</button>');
+    if (c.del && x.status === '已刪除') btns.push('<button class="ok" data-a="還原">還原</button>');
+  }
+  if (x.status === '退回' && canTouch(x)) btns.push('<button class="pri" data-a="edit">修改後重送</button>');
+  if (c.comment && sc && x.status !== '已刪除') btns.push('<button data-a="comment">留言給申請人</button>');
+  else if (canTouch(x) && !p.canProcess) btns.push('<button data-a="reply">回覆會計</button>');
+  if (canAssign(x)) btns.push('<button data-a="assign">指定接手人</button>');
+  if (x.status === '已開立' && x.refundStatus !== '待處理' && canTouch(x) && !p.canProcess) btns.push('<button class="bad" data-a="refund">申請退費（作廢／折讓）</button>');
+  if (CASES[x.caseId] && CASES[x.caseId].remain > 0 && !(CASES[x.caseId].applied === 0 && CASES[x.caseId].refunded > 0) && x.status !== '已刪除') btns.push('<button class="pri" data-a="append">追加下一筆匯款</button>');
+  btns.push('<button data-a="close">關閉</button>');
+  openModal(html + btns.join('') + '</div><div class="err" id="derr"></div>');
+  $$('#mbox [data-a]').forEach(function (b) { b.onclick = function () { act(x, b.dataset.a); }; });
+  $$('#mbox [data-file]').forEach(function (b) { b.onclick = function () { viewFile(x, b.dataset.file); }; });
+  if ($('#dAttachBtn')) $('#dAttachBtn').onclick = function () {
+    var fs = Array.prototype.slice.call($('#dAttach').files);
+    if (!fs.length) { $('#derr').textContent = '請先選擇檔案'; return; }
+    var big = fs.filter(function (f) { return f.size > 5 * 1024 * 1024; });
+    if (big.length) { $('#derr').textContent = '檔案超過 5MB：' + big.map(function (f) { return f.name; }).join('、'); return; }
+    uploadFiles(x.id, fs, 'apply').then(function (n) { toast('已上傳 ' + n + ' 個附件'); closeModal(); query(); })
+      .catch(function (e) { $('#derr').textContent = e.message; });
+  };
+  $$('#mbox [data-rmfile]').forEach(function (b) {
+    b.onclick = function () {
+      confirmBox('移除檔案', '確定要移除這個檔案嗎？（會移到雲端硬碟垃圾桶，30 天內可救回）', '移除').then(function (yes) {
+        if (!yes) return detail(x);
+        call('apiRemoveFile', TOKEN, x.id, b.dataset.rmfile).then(function (nx) { toast('已移除'); detail(nx); query(); }).catch(function (e) { toast(e.message); });
+      });
+    };
+  });
+}
+
+function act(x, a) {
+  if (a === 'close') return closeModal();
+  if (a === 'edit') return startEdit(x);
+  if (a === 'append') { closeModal(); return startAppend(CASES[x.caseId]); }
+  if (a === 'refund') return refundForm(x);
+  if (a === 'refundMoney') return refundMoneyForm(x);
+  if (a === '還原') {
+    return confirmBox('還原 ' + x.id, '要把這筆申請還原為刪除前的狀態嗎？', '還原').then(function (yes) {
+      if (!yes) return detail(x);
+      call('apiProcess', TOKEN, x.id, '還原', {}).then(function (nx) { toast(x.id + ' 已還原為「' + nx.status + '」'); query(); }).catch(function (e) { toast(e.message); });
+    });
+  }
+  if (a === '折讓') return allowanceForm(x);
+  if (a === 'assign') return assignForm({ caseId: x.caseId, label: '案件 ' + x.caseId + '（' + x.activity + '）', back: function () { detail(x); } });
+  if (a === 'comment' || a === 'reply') {
+    var isC = a === 'comment';
+    openModal('<h2>' + (isC ? '留言給申請人' : '回覆會計') + '｜' + esc(x.id) + '</h2>' +
+      '<p class="hint">' + (isC ? '例如：「請補統一編號」「抬頭和匯款人不同，請確認」。狀態不會改變，申請人點開這筆就看得到。' : '回覆會顯示在「意見與處理紀錄」。如果要補照片，請用「上傳附件」。') + '</p>' +
+      '<label class="t req">內容</label><textarea id="mNote" maxlength="300"></textarea>' +
+      '<div class="err" id="merr"></div><div class="actions"><button id="mBack">返回</button><button class="pri" id="mOk">送出</button></div>');
+    $('#mBack').onclick = function () { detail(x); };
+    $('#mOk').onclick = function () {
+      var pr = isC ? call('apiProcess', TOKEN, x.id, '意見', { note: $('#mNote').value }) : call('apiReply', TOKEN, x.id, $('#mNote').value);
+      pr.then(function (nx) { toast('已送出'); detail(nx); query(); }).catch(function (e) { $('#merr').textContent = e.message; });
+    };
+    return;
+  }
+  if (a === '對帳') {
+    return call('apiProcess', TOKEN, x.id, '對帳', {}).then(function () { closeModal(); toast(x.id + ' 已確認入帳'); query(); })
+      .catch(function (e) { $('#derr').textContent = e.message; });
+  }
+  if (a === '開立' || a === '修改發票') return invoiceForm(x, a);
+  var form = '<h2>' + a + '｜' + esc(x.id) + '</h2>' + (a === '刪除' ? '<p class="hint">資料會完整保留在試算表，只是不再出現在列表和彙總。之後可以點上方「已刪除」找到這筆，按「還原」恢復。</p>' : a === '駁回退費' ? '<p class="hint">駁回後，申請人會在「意見與處理紀錄」看到原因。</p>' : a === '作廢' && x.refundStatus === '待處理' ? '<p class="hint">客人全額退費：請先在開票平台作廢發票，再到這裡登記。同一張發票併入的其他匯款也會一起作廢。</p>' : a === '作廢' ? '<p class="hint">請先在開票平台完成作廢，再到這裡登記。同一張發票併入的其他匯款，會退回「已對帳」等待重新開立。</p>' : '<p class="hint">退回後，現場人員可以修改再重送。</p>') +
+    '<label class="t req">' + a + '原因</label><textarea id="mNote" maxlength="300"></textarea>';
+  openModal(form + '<div class="err" id="merr"></div><div class="actions"><button id="mBack">返回</button><button class="pri" id="mOk">確認' + a + '</button></div>');
+  $('#mBack').onclick = function () { detail(x); };
+  $('#mOk').onclick = function () {
+    call('apiProcess', TOKEN, x.id, a, { reason: $('#mNote').value }).then(function () { closeModal(); toast(x.id + ' 已' + a); query(); })
+      .catch(function (e) { $('#merr').textContent = e.message; });
+  };
+}
+
+/** 現場申請退費：全額（作廢）或部分（折讓） */
+function refundForm(x) {
+  var base = x.invoiceAmount === '' ? x.amount : x.invoiceAmount, left = base - x.allowance;
+  openModal('<h2>申請退費｜' + esc(x.id) + '</h2><p class="hint">發票 ' + esc(x.invoiceNo) + '｜發票金額 $' + money(base) + (x.allowance ? '｜已折讓 $' + money(x.allowance) : '') + '</p>' +
+    '<label class="t req">退費方式</label><div class="seg" id="rfType">' +
+    '<label class="on"><input type="radio" name="rf" value="作廢" checked>全額退費（發票作廢）</label>' +
+    '<label><input type="radio" name="rf" value="折讓">部分退費（開折讓單）</label></div>' +
+    '<div id="rfAmtBox" hidden><label class="t req">退費金額（最多 $' + money(left) + '）</label><input id="rfAmt" inputmode="numeric"></div>' +
+    '<label class="t req">退費原因</label><textarea id="rfReason" maxlength="300" placeholder="例如：客人尚未使用，要求全額退費；或只取消其中一項服務"></textarea>' +
+    '<p class="hint">送出後由會計處理。退款證明可以用「上傳附件」補上。</p>' +
+    '<div class="err" id="merr"></div><div class="actions"><button id="mBack">返回</button><button class="pri" id="mOk">送出退費申請</button></div>');
+  $$('#rfType input').forEach(function (i) {
+    i.onchange = function () {
+      $$('#rfType label').forEach(function (l) { l.classList.toggle('on', l.querySelector('input').checked); });
+      $('#rfAmtBox').hidden = $('#rfType input:checked').value !== '折讓';
+    };
+  });
+  $('#mBack').onclick = function () { detail(x); };
+  $('#mOk').onclick = function () {
+    var type = $('#rfType input:checked').value;
+    call('apiRefundRequest', TOKEN, x.id, { type: type, amount: $('#rfAmt').value, reason: $('#rfReason').value })
+      .then(function (nx) { toast('退費申請已送出'); detail(nx); query(); }).catch(function (e) { $('#merr').textContent = e.message; });
+  };
+}
+
+/** 會計登記退款：基準金額 − 手續費 − 匯費 ＝ 實退金額 */
+function refundMoneyForm(x) {
+  var issued = x.status === '已開立';
+  var max = issued ? x.allowance : x.amount;
+  openModal('<h2>退款（客人取消）｜' + esc(x.id) + '</h2><p class="hint">' + esc(x.activity) + '｜匯款 $' + money(x.amount) + (issued ? '｜已折讓 $' + money(x.allowance) : '') +
+    '<br>' + (issued ? '這筆已開發票，退款基準最多為已折讓金額。' : x.status === '作廢' ? '發票已作廢，登記退款後狀態會變成「已退款」。' : '尚未開發票，登記退款後狀態會變成「已退款」。') + '</p>' +
+    '<div class="row2"><div><label class="t req">退款基準金額（最多 $' + money(max) + '）</label><input id="rmBase" inputmode="numeric" value="' + max + '"></div>' +
+    '<div><label class="t req">退款日期</label><input id="rmDate" type="date" value="' + today() + '"></div>' +
+    '<div><label class="t">扣手續費</label><input id="rmFee" inputmode="numeric" value="0"></div>' +
+    '<div><label class="t">扣匯費</label><input id="rmWire" inputmode="numeric" value="0"></div></div>' +
+    '<div class="banner" style="margin-top:12px">實際退給客人：<b id="rmNet"></b></div>' +
+    '<label class="t">備註（例如退款帳戶後五碼、取消原因）</label><input id="mNote" maxlength="300">' +
+    '<div class="err" id="merr"></div><div class="actions"><button id="mBack">返回</button><button class="pri" id="mOk">確認退款</button></div>');
+  function n(id) { return Number(String($(id).value).replace(/[,\s]/g, '')) || 0; }
+  function calc() { var v = n('#rmBase') - n('#rmFee') - n('#rmWire'); $('#rmNet').textContent = '$' + money(v); $('#rmNet').style.color = v < 0 ? 'var(--bad)' : ''; }
+  ['#rmBase', '#rmFee', '#rmWire'].forEach(function (s) { $(s).addEventListener('input', calc); });
+  calc();
+  $('#mBack').onclick = function () { detail(x); };
+  $('#mOk').onclick = function () {
+    call('apiProcess', TOKEN, x.id, '退款', { refundBase: $('#rmBase').value, fee: $('#rmFee').value, wireFee: $('#rmWire').value, refundDate: $('#rmDate').value, note: $('#mNote').value })
+      .then(function (nx) { toast(x.id + ' 已登記退款，實退 $' + money(nx.refundNet)); detail(nx); query(); })
+      .catch(function (e) { $('#merr').textContent = e.message; });
+  };
+}
+
+/** 會計登記折讓 */
+function allowanceForm(x) {
+  var base = x.invoiceAmount === '' ? x.amount : x.invoiceAmount, left = base - x.allowance;
+  var def = x.refundStatus === '待處理' && x.refundType === '折讓' ? x.refundAmount : '';
+  openModal('<h2>' + (def ? '完成折讓' : '登記折讓') + '｜' + esc(x.id) + '</h2><p class="hint">發票 ' + esc(x.invoiceNo) + '｜發票金額 $' + money(base) + '｜可折讓 $' + money(left) + '<br>請先在開票平台開立折讓單，再到這裡登記。</p>' +
+    '<div class="row2"><div><label class="t req">折讓金額</label><input id="alAmt" inputmode="numeric" value="' + esc(def) + '"></div>' +
+    '<div><label class="t req">折讓日期</label><input id="alDate" type="date" value="' + today() + '"></div></div>' +
+    '<label class="t">折讓單號</label><input id="alNo" maxlength="30">' +
+    '<label class="t">折讓單圖檔（選填）</label><input id="alFiles" type="file" accept="image/*,application/pdf" multiple>' +
+    '<label class="t">備註</label><input id="mNote" maxlength="300">' +
+    '<div class="err" id="merr"></div><div class="actions"><button id="mBack">返回</button><button class="pri" id="mOk">確認折讓</button></div>');
+  $('#mBack').onclick = function () { detail(x); };
+  $('#mOk').onclick = function () {
+    var files = Array.prototype.slice.call($('#alFiles').files);
+    call('apiProcess', TOKEN, x.id, '折讓', { allowanceAmount: $('#alAmt').value, allowanceDate: $('#alDate').value, allowanceNo: $('#alNo').value, note: $('#mNote').value })
+      .then(function () { return uploadFiles(x.id, files, 'invoice'); })
+      .then(function () { closeModal(); toast(x.id + ' 已登記折讓'); query(); })
+      .catch(function (e) { $('#merr').textContent = e.message; });
+  };
+}
+
+/** 指定接手人：opt.caseId（整個案件）或 opt.fromUser（某位同事的所有申請） */
+function assignForm(opt) {
+  call('apiAssignees', TOKEN).then(function (list) {
+    openModal('<h2>指定接手人</h2><p class="hint">範圍：' + esc(opt.label) + '<br>被指定的同事可以看到這些申請，並且可以回覆、補附件、追加匯款、修改退回的申請。</p>' +
+      '<label class="t req">接手的同事</label><select id="asTo"><option value="">（取消指定）</option>' +
+      list.map(function (u) { return '<option value="' + esc(u.username) + '">' + esc(u.name) + '・' + esc(u.role) + (u.channel ? '・' + esc(u.channel) : '') + '</option>'; }).join('') + '</select>' +
+      '<div class="err" id="merr"></div><div class="actions"><button id="mBack">返回</button><button class="pri" id="mOk">確認指定</button></div>');
+    $('#mBack').onclick = function () { if (opt.back) opt.back(); else closeModal(); };
+    $('#mOk').onclick = function () {
+      call('apiAssign', TOKEN, { caseId: opt.caseId, fromUser: opt.fromUser, toUser: $('#asTo').value }).then(function (r) {
+        closeModal(); toast((r.toName ? '已指定 ' + r.toName + ' 接手' : '已取消指定') + '，共 ' + r.count + ' 筆'); query();
+      }).catch(function (e) { $('#merr').textContent = e.message; });
+    };
+  }).catch(function (e) { toast(e.message); });
+}
+
+/** 回填發票號碼／修改發票：可併入同案件未開票的匯款，並上傳發票圖檔 */
+function invoiceForm(x, a) {
+  var edit = a === '修改發票';
+  var loader = edit ? Promise.resolve([]) : call('apiCaseRows', TOKEN, x.caseId);
+  loader.then(function (rows) {
+    var cands = rows.filter(function (r) { return r.id !== x.id && r.status === '已對帳' && !r.invoiceNo; });
+    var html = '<h2>' + (edit ? '修改發票' : '回填發票號碼') + '｜' + esc(x.id) + '</h2>' +
+      '<p class="hint">' + esc(x.activity) + '｜' + esc(x.type === '公司' ? x.title + ' ' + x.taxId : '個人') + '｜' + esc(x.delivery === 'Email' ? 'Email：' + x.email : x.delivery ? '載具：' + x.carrier : '未填寄送方式') + '</p>';
+    if (cands.length) {
+      html += '<label class="t">同案件尚未開票的匯款（勾選＝併入這張發票）</label><div class="merge">' + cands.map(function (r) {
+        return '<label><input type="checkbox" data-m="' + esc(r.id) + '" data-amt="' + r.amount + '" checked>' + esc(r.id) + '｜匯款 ' + esc(r.remitTime) + '｜$' + money(r.amount) + '</label>';
+      }).join('') + '</div>';
+    }
+    html += '<div class="row2"><div><label class="t req">發票號碼</label><input id="mInv" maxlength="12" placeholder="AB12345678" style="text-transform:uppercase" value="' + esc(x.invoiceNo) + '"></div>' +
+      '<div><label class="t req">開立日期</label><input id="mDate" type="date" value="' + esc(x.invoiceDate || today()) + '"></div></div>' +
+      '<label class="t req">發票金額</label><input id="mAmt" inputmode="numeric">' +
+      '<div class="hint" id="mAmtHint"></div>' +
+      '<label class="t">發票圖檔（可多選，圖片或 PDF，每個 5MB 內）</label><input id="mFiles" type="file" accept="image/*,application/pdf" multiple>' +
+      '<label class="t">備註</label><input id="mNote" maxlength="300">' +
+      '<div class="err" id="merr"></div><div class="actions"><button id="mBack">返回</button><button class="pri" id="mOk">' + (edit ? '儲存修改' : '確認開立') + '</button></div>';
+    openModal(html);
+    function calc() {
+      var sum = x.amount, ids = [];
+      $$('#mbox [data-m]').forEach(function (c) { if (c.checked) { sum += Number(c.dataset.amt); ids.push(c.dataset.m); } });
+      if (!edit) $('#mAmt').value = sum;
+      $('#mAmtHint').textContent = edit ? '' : '本筆 $' + money(x.amount) + (ids.length ? ' ＋ 併入 ' + ids.length + ' 筆' : '') + '，合計 $' + money(sum) + '（可自行修改）';
+      return ids;
+    }
+    if (edit) $('#mAmt').value = x.invoiceAmount === '' ? x.amount : x.invoiceAmount;
+    calc();
+    $$('#mbox [data-m]').forEach(function (c) { c.onchange = calc; });
+    $('#mBack').onclick = function () { detail(x); };
+    $('#mOk').onclick = function () {
+      var files = Array.prototype.slice.call($('#mFiles').files);
+      var big = files.filter(function (f) { return f.size > 5 * 1024 * 1024; });
+      if (big.length) { $('#merr').textContent = '檔案超過 5MB：' + big.map(function (f) { return f.name; }).join('、'); return; }
+      var payload = { invoiceNo: $('#mInv').value, invoiceDate: $('#mDate').value, invoiceAmount: $('#mAmt').value, note: $('#mNote').value, mergeIds: edit ? [] : calc() };
+      call('apiProcess', TOKEN, x.id, a, payload).then(function () {
+        return uploadFiles(x.id, files, 'invoice');
+      }).then(function (n) {
+        closeModal(); toast(x.id + (edit ? ' 發票已更新' : ' 已登記發票') + (n ? '，上傳 ' + n + ' 個圖檔' : '')); query();
+      }).catch(function (e) { $('#merr').textContent = e.message; });
+    };
+  }).catch(function (e) { toast(e.message); });
+}
+
+function readB64(file) {
+  return new Promise(function (res, rej) {
+    var fr = new FileReader();
+    fr.onload = function () { res(String(fr.result).split(',')[1]); };
+    fr.onerror = function () { rej(new Error('讀取檔案失敗：' + file.name)); };
+    fr.readAsDataURL(file);
+  });
+}
+function mimeOf(file) {
+  if (file.type) return file.type;
+  var ext = (file.name.split('.').pop() || '').toLowerCase();
+  return { heic: 'image/heic', heif: 'image/heif', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', pdf: 'application/pdf' }[ext] || '';
+}
+function uploadFiles(id, files, kind) {
+  var n = 0;
+  return files.reduce(function (p, f) {
+    return p.then(function () { return readB64(f); }).then(function (b64) { return call('apiUploadFile', TOKEN, id, f.name, mimeOf(f), b64, kind || 'invoice'); })
+      .then(function () { n++; });
+  }, Promise.resolve()).then(function () { return n; });
+}
+function viewFile(x, fid) {
+  call('apiGetFile', TOKEN, x.id, fid).then(function (f) {
+    var bin = atob(f.data), arr = new Uint8Array(bin.length);
+    for (var i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    var url = URL.createObjectURL(new Blob([arr], { type: f.mime }));
+    var isImg = /^image\/(png|jpeg|gif|webp)$/.test(f.mime);
+    var body = isImg ? '<img src="' + url + '"><p class="hint">手機可以長按圖片儲存或分享給客人。</p>' : '<p class="hint">這個檔案無法直接預覽，請按「下載」。</p>';
+    openModal('<h2>' + esc(f.name) + '</h2><div class="imgview">' + body + '</div><div class="actions"><a href="' + url + '" download="' + esc(f.name) + '" style="flex:1 1 auto;display:flex"><button class="pri" style="flex:1">下載</button></a><button id="vBack">返回</button></div>');
+    $('#vBack').onclick = function () { detail(x); };
+  }).catch(function (e) { toast(e.message); });
+}
+
+function startEdit(x) {
+  closeModal();
+  resetForm();
+  EDIT_ID = x.id;
+  setVal('type', x.type); setVal('taxId', x.taxId); setVal('title', x.title);
+  setVal('remitTime', x.remitTime.replace(' ', 'T')); setVal('last5', x.last5); setVal('amount', x.amount); setVal('total', x.total);
+  setVal('delivery', x.delivery); setVal('carrier', x.carrier); setVal('email', x.email); setVal('wantInvoice', x.wantInvoice);
+  setVal('activity', x.activity); setVal('activityDate', x.activityDate); setVal('note', x.note);
+  if (BOOT.isGeneral) { if (![].some.call(F.elements.channel.options, function (o) { return o.value === x.channel; })) F.elements.channel.insertAdjacentHTML('beforeend', '<option>' + esc(x.channel) + '</option>'); F.elements.channel.value = x.channel; }
+  $('#editBanner').hidden = false;
+  $('#editBanner').innerHTML = '正在修改 <b>' + esc(x.id) + '</b>（被退回的原因：' + esc(x.accNote) + '）';
+  $('#btnCancelEdit').hidden = false;
+  $('#btnSubmit').textContent = '修改後重新送出';
+  refreshForm();
+  showTab('new');
+}
+
+/** 同一個物件追加下一筆匯款：帶入物件資料，只要填這次的匯款 */
+function startAppend(c) {
+  if (!c) return;
+  resetForm();
+  APPEND_CASE = c.caseId;
+  $('#chPick').hidden = true;
+  var f = c.prefill || {};
+  setVal('type', f.type || '個人'); setVal('taxId', f.taxId); setVal('title', f.title);
+  setVal('delivery', f.delivery || '手機條碼載具'); setVal('carrier', f.carrier); setVal('email', f.email);
+  setVal('activity', f.activity || c.name); setVal('activityDate', f.activityDate); setVal('total', c.total);
+  if (c.remain > 0) setVal('amount', c.remain);
+  $('#editBanner').hidden = false;
+  $('#editBanner').innerHTML = '追加匯款到案件 <b>' + esc(c.caseId) + '</b>（' + esc(c.name) + '）<br>總金額 $' + money(c.total) + '｜已申請 $' + money(c.applied) + '｜尚未申請 $' + money(c.remain) +
+    '<br><span class="hint">請填這次的匯款時間、後五碼和金額；發票資料已帶入，可以修改。</span>';
+  $('#btnCancelEdit').hidden = false;
+  $('#btnSubmit').textContent = '送出追加匯款';
+  refreshForm();
+  showTab('new');
+}
+
+/* ---------- 匯出 Excel（CSV 檔，Excel 直接開啟，中文不會亂碼） ---------- */
+function csvCell(v) {
+  var s = v == null ? '' : String(v);
+  if (/^[=+\-@]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s; // 避免被 Excel 當成公式
+  return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+}
+function downloadCsv(name, rows) {
+  var text = '\ufeff' + rows.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n');
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], { type: 'text/csv;charset=utf-8' }));
+  a.download = name + '_' + ymd(new Date()) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+}
+$('#btnExport').onclick = function () {
+  if (VIEW === 'case') {
+    var rows = [['案件編號', '物件／客戶', '通路', '申請人', '物件總金額', '已申請', '已確認入帳', '審核中', '已開發票', '已入帳未開票', '已折讓', '已退款', '扣手續費匯費', '尚未申請', '筆數', '最後匯款']];
+    CASE_LIST.forEach(function (c) { rows.push([c.caseId, c.name, c.channel, (c.applicants || []).join('、'), c.total, c.applied, c.confirmed, c.pending, c.invoiced, c.notInvoiced, c.allowance, c.refunded || 0, c.fees || 0, c.remain, c.count, c.lastRemit]); });
+    downloadCsv('依物件彙總', rows);
+    call('apiLogExport', TOKEN, '依物件彙總', rows.length - 1).catch(function () {});
+    return;
+  }
+  var f = qFilter(); f.exportAll = true;
+  call('apiList', TOKEN, f).then(function (r) {
+    var rows = [['申請編號', '案件編號', '狀態', '申請時間', '通路', '申請人', '接手人', '匯款人類型', '統一編號', '發票抬頭', '匯款時間', '後五碼', '本次匯款金額', '物件總金額', '本次開發票',
+      '發票寄送方式', '手機條碼載具', 'Email', '活動／客戶名稱', '活動日期', '現場備註', '對帳人', '對帳時間', '發票號碼', '發票日期', '發票金額', '折讓金額', '退款日期', '實退金額', '手續費', '匯費', '退費狀態', '會計備註', '最後更新']];
+    r.list.forEach(function (x) {
+      rows.push([x.id, x.caseId, x.status, x.createdAt, x.channel, x.applicantName, x.handlerName, x.type, x.taxId, x.title, x.remitTime, x.last5, x.amount, x.total, x.wantInvoice,
+        x.delivery, x.carrier, x.email, x.activity, x.activityDate, x.note, x.checker, x.checkedAt, x.invoiceNo, x.invoiceDate, x.invoiceAmount, x.allowance || '', x.refundDate, x.refundDate ? x.refundNet : '', x.refundDate ? x.refundFee : '', x.refundDate ? x.refundWire : '', x.refundStatus, x.accNote, x.updatedAt + ' ' + x.updatedBy]);
+    });
+    downloadCsv('發票申請明細', rows);
+    toast('已匯出 ' + r.list.length + ' 筆');
+    call('apiLogExport', TOKEN, '申請明細 ' + JSON.stringify(qFilter()), r.list.length).catch(function () {});
+  }).catch(function (e) { toast(e.message); });
+};
+var REPORT = null;
+$('#rpExport').onclick = function () {
+  var r = REPORT; if (!r) { toast('請先更新報表'); return; }
+  var k = r.kpi, rows = [['發票申請報表'], ['範圍', r.scope], ['期間（匯款日期）', ($('#rpFrom').value || '最早') + ' ～ ' + ($('#rpTo').value || '最新')], ['匯出時間', new Date().toLocaleString()], [],
+    ['重點數字', '金額／筆數'], ['申請金額', k.applied], ['申請筆數', k.count], ['已確認入帳', k.confirmed], ['已開發票', k.invoiced], ['其中已折讓', k.allowance], ['已入帳未開票', k.notInvoiced],
+    ['待審核筆數', k.pendingCount], ['待審核金額', k.pendingAmount], ['退費待處理', k.refundPending], ['退回待補', k.returnedCount], ['已退款（實退）', k.refunded], ['扣手續費／匯費', k.fees], ['尚未收齊（全部期間）', r.openTotal], [],
+    ['近 12 個月', '申請金額', '已開發票', '筆數']];
+  r.trend.forEach(function (t) { rows.push([t.ym, t.amount, t.invoiced, t.count]); });
+  rows.push([], ['各通路', '筆數', '申請金額', '已開發票', '待審核']);
+  r.byChannel.forEach(function (g) { rows.push([g.name, g.count, g.amount, g.invoiced, g.pending]); });
+  rows.push([], ['各申請人', '筆數', '申請金額', '已開發票', '待審核']);
+  r.byApplicant.forEach(function (g) { rows.push([g.name, g.count, g.amount, g.invoiced, g.pending]); });
+  rows.push([], ['尚未收齊的物件', '案件編號', '通路', '負責', '總額', '已申請', '尚未收', '最後匯款']);
+  r.openCases.forEach(function (c) { rows.push([c.name, c.caseId, c.channel, c.owner, c.total, c.applied, c.remain, c.lastRemit.slice(0, 10)]); });
+  rows.push([], ['超過 3 天未處理', '申請編號', '申請人', '申請時間', '金額']);
+  r.stale.forEach(function (s) { rows.push([s.name, s.id, s.applicant, s.createdAt, s.amount]); });
+  downloadCsv('發票申請報表', rows);
+  call('apiLogExport', TOKEN, '報表 ' + r.scope + ' ' + $('#rpFrom').value + '~' + $('#rpTo').value, r.kpi.count).catch(function () {});
+};
+
+/* ---------- 報表 ---------- */
+function ymd(d) { return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function setPeriod() {
+  var v = $('#rpPeriod').value, n = new Date(), f = '', t = '';
+  if (v === 'this') { f = ymd(new Date(n.getFullYear(), n.getMonth(), 1)); t = ymd(new Date(n.getFullYear(), n.getMonth() + 1, 0)); }
+  if (v === 'last') { f = ymd(new Date(n.getFullYear(), n.getMonth() - 1, 1)); t = ymd(new Date(n.getFullYear(), n.getMonth(), 0)); }
+  if (v === 'year') { f = n.getFullYear() + '-01-01'; t = n.getFullYear() + '-12-31'; }
+  if (v !== 'custom') { $('#rpFrom').value = f; $('#rpTo').value = t; }
+}
+$('#rpPeriod').onchange = function () { setPeriod(); if ($('#rpPeriod').value !== 'custom') loadReport(); };
+['#rpFrom', '#rpTo'].forEach(function (s) { $(s).onchange = function () { $('#rpPeriod').value = 'custom'; }; });
+$('#rpGo').onclick = function () { loadReport(); };
+function loadReport() {
+  var p = BOOT.perms;
+  $('#rpChBox').hidden = !p.viewAll;
+  if (!$('#rpCh').options.length) $('#rpCh').innerHTML = '<option value="">全部</option>' + BOOT.channels.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+  call('apiDashboard', TOKEN, { from: $('#rpFrom').value, to: $('#rpTo').value, channel: $('#rpCh').value }).then(renderReport).catch(function (e) { toast(e.message); });
+}
+function renderReport(r) {
+  REPORT = r;
+  var k = r.kpi;
+  $('#rpScope').textContent = '範圍：' + r.scope + '｜期間：' + ($('#rpFrom').value || '最早') + ' ～ ' + ($('#rpTo').value || '最新') + '（依匯款日期，不含已刪除）';
+  function card(t, v, s) { return '<div><div class="k">' + t + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>'; }
+  $('#rpKpi').innerHTML =
+    card('申請金額', '$' + money(k.applied), k.count + ' 筆（不含退回、作廢、已退款）') +
+    card('已確認入帳', '$' + money(k.confirmed), '已對帳＋已開立') +
+    card('已開發票', '$' + money(k.invoiced), k.allowance ? '其中已折讓 $' + money(k.allowance) : '') +
+    card('已入帳未開票', '$' + money(k.notInvoiced), '等最後一筆一起開') +
+    card('待審核', k.pendingCount + ' 筆', '$' + money(k.pendingAmount)) +
+    card('退費待處理', k.refundPending + ' 筆', k.returnedCount ? '另有退回待補 ' + k.returnedCount + ' 筆' : '') +
+    card('已退款', '$' + money(k.refunded), '扣手續費／匯費 $' + money(k.fees)) +
+    card('尚未收齊', '$' + money(r.openTotal), r.openCount + ' 個物件（全部期間）');
+  var max = Math.max.apply(null, r.trend.map(function (t) { return t.amount; }).concat([1]));
+  $('#rpTrend').innerHTML = r.trend.map(function (t) {
+    var h = Math.round(t.amount / max * 130), hi = t.amount ? Math.round(Math.min(t.invoiced, t.amount) / t.amount * 100) : 0;
+    return '<div class="b" title="' + t.ym + '：申請 $' + money(t.amount) + '，已開票 $' + money(t.invoiced) + '，' + t.count + ' 筆">' +
+      '<div class="col" style="height:' + Math.max(h, t.amount ? 2 : 0) + 'px"><div class="inv" style="height:' + hi + '%"></div></div><div class="lb">' + t.ym.slice(5) + '月</div></div>';
+  }).join('');
+  function tbl(rows) {
+    if (!rows.length) return '<tr><td class="hint">這段期間沒有資料</td></tr>';
+    return '<tr><th>名稱</th><th>筆數</th><th>申請金額</th><th>已開發票</th><th>待審核</th></tr>' + rows.map(function (g) {
+      return '<tr><td>' + esc(g.name) + '</td><td>' + g.count + '</td><td>$' + money(g.amount) + '</td><td>$' + money(g.invoiced) + '</td><td>' + g.pending + '</td></tr>';
+    }).join('');
+  }
+  $('#rpCh2').innerHTML = tbl(r.byChannel);
+  $('#rpAp').innerHTML = tbl(r.byApplicant);
+  var st = Object.keys(r.status);
+  $('#rpSt').innerHTML = st.length ? st.map(function (s) { return '<span class="badge b-' + esc(s) + '" style="margin:0 6px 6px 0;font-size:13px;padding:4px 10px">' + esc(s) + ' ' + r.status[s] + '</span>'; }).join('') : '<span class="hint">這段期間沒有資料</span>';
+  $('#rpOpenT').textContent = '尚未收齊的物件（' + r.openCount + ' 個，共 $' + money(r.openTotal) + '）';
+  $('#rpOpen').innerHTML = r.openCases.length ? '<tr><th>物件</th><th>通路／負責</th><th>總額</th><th>已申請</th><th>尚未收</th><th>最後匯款</th></tr>' + r.openCases.map(function (c) {
+    return '<tr><td>' + esc(c.name) + '<br><span class="hint">' + esc(c.caseId) + '</span></td><td>' + esc(c.channel) + '／' + esc(c.owner) + '</td><td>$' + money(c.total) + '</td><td>$' + money(c.applied) + '</td><td><b>$' + money(c.remain) + '</b></td><td>' + esc(c.lastRemit.slice(0, 10)) + '</td></tr>';
+  }).join('') : '<tr><td class="hint">沒有尚未收齊的物件</td></tr>';
+  $('#rpStaleT').textContent = '超過 3 天還沒處理的申請（' + r.staleCount + ' 筆）';
+  $('#rpStale').innerHTML = r.stale.length ? '<tr><th>申請編號</th><th>物件</th><th>申請人</th><th>申請時間</th><th>金額</th></tr>' + r.stale.map(function (s) {
+    return '<tr><td>' + esc(s.id) + '</td><td>' + esc(s.name) + '</td><td>' + esc(s.applicant) + '</td><td>' + esc(s.createdAt) + '</td><td>$' + money(s.amount) + '</td></tr>';
+  }).join('') : '<tr><td class="hint">沒有延遲的申請 👍</td></tr>';
+}
+
+/* ---------- 帳號申請（登入頁） ---------- */
+var PUBLIC = null;
+function showSignup(on) {
+  $('#signupBox').hidden = !on;
+  $('#login > .card:not(#signupBox)').hidden = on;
+  $('#suErr').textContent = '';
+  if (on && !PUBLIC) {
+    call('apiPublicInfo').then(function (r) {
+      PUBLIC = r;
+      $('#suCh').innerHTML = '<option value="' + esc(r.general) + '">' + esc(r.general) + '（不固定，到處支援）</option>' + r.channels.map(function (c) { return '<option>' + esc(c) + '</option>'; }).join('');
+    }).catch(function (e) { $('#suErr').textContent = e.message; });
+  }
+}
+$('#toSignup').onclick = function (e) { e.preventDefault(); showSignup(true); };
+$('#suBack').onclick = function () { showSignup(false); };
+$('#suOk').onclick = function () {
+  var d = { username: $('#suUser').value.trim(), name: $('#suName').value.trim(), phone: $('#suPhone').value.trim(), email: $('#suEmail').value.trim(),
+    channel: $('#suCh').value, password: $('#suPw').value, note: $('#suNote').value.trim() };
+  var e = [];
+  if (!/^[A-Za-z0-9._-]{3,30}$/.test(d.username)) e.push('帳號限 3～30 個英文、數字或 . _ -');
+  if (!d.name) e.push('請填姓名');
+  if (!/^09\d{8}$/.test(d.phone.replace(/[\s-]/g, ''))) e.push('手機請填 09 開頭的 10 碼數字');
+  if (d.password.length < 8) e.push('密碼至少 8 碼');
+  if (d.password !== $('#suPw2').value) e.push('兩次輸入的密碼不一樣');
+  $('#suErr').textContent = e.join('\n');
+  if (e.length) return;
+  call('apiSignup', d).then(function () {
+    showSignup(false);
+    $('#lu').value = d.username;
+    $('#lerr').textContent = '';
+    ['#suUser', '#suName', '#suPhone', '#suEmail', '#suPw', '#suPw2', '#suNote'].forEach(function (s) { $(s).value = ''; });
+    openModal('<h2>申請已送出</h2><p>請等待會計或管理者審核。核准後就可以用帳號「' + esc(d.username) + '」和你設的密碼登入。</p><p class="hint">想知道結果，可以在登入頁按「查詢申請結果」。</p><div class="actions"><button class="pri" onclick="closeModal()">知道了</button></div>');
+  }).catch(function (err) { $('#suErr').textContent = err.message; });
+};
+$('#toReset').onclick = function (e) {
+  e.preventDefault();
+  openModal('<h2>忘記帳號或密碼</h2><p class="hint">填好送出後，會計或管理者會打電話跟你確認身分，核准後就可以用你在這裡設的新密碼登入。</p>' +
+    '<label class="t">帳號（記得就填，忘記可以空白）</label><input id="rsU" value="' + esc($('#lu').value) + '">' +
+    '<label class="t req">姓名</label><input id="rsN" maxlength="30"><label class="t req">手機</label><input id="rsP" inputmode="tel" maxlength="12" placeholder="0912345678">' +
+    '<label class="t req">新密碼（至少 8 碼）</label><input id="rsW" type="password" autocomplete="new-password"><label class="t req">再輸入一次新密碼</label><input id="rsW2" type="password" autocomplete="new-password">' +
+    '<div class="err" id="rsErr"></div><div class="actions"><button onclick="closeModal()">取消</button><button class="pri" id="rsOk">送出</button></div>');
+  $('#rsOk').onclick = function () {
+    var d = { username: $('#rsU').value.trim(), name: $('#rsN').value.trim(), phone: $('#rsP').value.trim(), password: $('#rsW').value };
+    var er = [];
+    if (!d.name) er.push('請填姓名');
+    if (!/^09\d{8}$/.test(d.phone.replace(/[\s-]/g, ''))) er.push('手機請填 09 開頭的 10 碼數字');
+    if (d.password.length < 8) er.push('新密碼至少 8 碼');
+    if (d.password !== $('#rsW2').value) er.push('兩次輸入的新密碼不一樣');
+    $('#rsErr').textContent = er.join('\n');
+    if (er.length) return;
+    call('apiResetRequest', d).then(function () {
+      openModal('<h2>已送出</h2><p>會計或管理者確認是你本人後就會核准，核准後請用新密碼登入。</p><p class="hint">想知道進度，可以在登入頁按「查詢申請結果」，輸入帳號或手機，加上新密碼。</p><div class="actions"><button class="pri" onclick="closeModal()">知道了</button></div>');
+    }).catch(function (err) { $('#rsErr').textContent = err.message; });
+  };
+};
+$('#toSignStatus').onclick = function (e) {
+  e.preventDefault();
+  openModal('<h2>查詢申請結果</h2><label class="t">帳號或手機號碼</label><input id="ssU" value="' + esc($('#lu').value) + '"><label class="t">申請時設的密碼（忘記密碼申請請填新密碼）</label><input id="ssP" type="password">' +
+    '<div class="err" id="ssErr"></div><div class="actions"><button onclick="closeModal()">關閉</button><button class="pri" id="ssOk">查詢</button></div>');
+  $('#ssOk').onclick = function () {
+    call('apiSignupStatus', $('#ssU').value, $('#ssP').value).then(function (r) { $('#ssErr').style.color = 'inherit'; $('#ssErr').textContent = r.msg; })
+      .catch(function (err) { $('#ssErr').style.color = ''; $('#ssErr').textContent = err.message; });
+  };
+};
+
+/* ---------- 帳號審核（會計、管理者） ---------- */
+var SIGNS = null;
+function loadSignups() { call('apiSignupList', TOKEN).then(renderSignups).catch(function (e) { toast(e.message); }); }
+function renderSignups(r) {
+  SIGNS = r;
+  var chOpts = function (sel) { return [r.general].concat(r.channels).map(function (c) { return '<option' + (c === sel ? ' selected' : '') + '>' + esc(c) + '</option>'; }).join(''); };
+  var roleOpts = r.roles.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
+  $('#suTable').innerHTML = r.pending.length ? '<tr><th><input type="checkbox" id="suAll" style="width:auto"></th><th>申請時間</th><th>帳號／姓名</th><th>手機／Email</th><th>說明</th><th>核准為角色／重設哪個帳號</th><th>通路</th></tr>' + r.pending.map(function (x, i) {
+    var reset = x.type === '重設密碼', locked = !reset && !r.canApproveNew;
+    var userOpts = '<option value="">（請選擇帳號）</option>' + r.users.map(function (u) { return '<option value="' + esc(u.username) + '"' + (u.username === x.target ? ' selected' : '') + '>' + esc(u.name) + '・' + esc(u.username) + '・' + esc(u.role) + '</option>'; }).join('');
+    return '<tr' + (locked ? ' style="opacity:.55"' : '') + '><td><input type="checkbox" data-su="' + i + '" style="width:auto"' + (locked ? ' disabled' : '') + '></td><td>' + esc(x.createdAt) + '<br><span class="badge ' + (reset ? 'b-退回' : 'b-待審核') + '">' + (reset ? '忘記密碼' : '新帳號') + '</span></td><td>' + esc(x.username || '（忘記帳號）') + '<br><b>' + esc(x.name) + '</b></td><td>' + esc(x.phone) + '<br>' + esc(x.email) + '</td><td>' + esc(x.note) + '</td>' +
+      (reset ? '<td><select data-target="' + i + '">' + userOpts + '</select>' + (x.target ? '' : '<div class="hint">系統找不到唯一對應的帳號，請自己選</div>') + '</td><td></td></tr>'
+        : locked ? '<td colspan="2" class="hint">新帳號只有系統管理者可以核准</td></tr>'
+        : '<td><select data-role="' + i + '">' + roleOpts + '</select></td><td><select data-ch="' + i + '">' + chOpts(x.channel) + '</select></td></tr>');
+  }).join('') : '<tr><td class="hint">目前沒有待審核的帳號申請</td></tr>';
+  if ($('#suAll')) $('#suAll').onchange = function () { var on = this.checked; $$('#suTable [data-su]').forEach(function (c) { c.checked = on; }); };
+  $('#suDone').innerHTML = r.done.length ? '<tr><th>審核時間</th><th>帳號／姓名</th><th>結果</th><th>角色／通路</th><th>審核人</th><th>意見</th></tr>' + r.done.map(function (x) {
+    return '<tr><td>' + esc(x.reviewedAt) + '</td><td>' + esc(x.target || x.username) + '／' + esc(x.name) + '</td><td>' + (x.type === '重設密碼' ? '重設密碼・' : '') + esc(x.status) + '</td><td>' + (x.status === '已核准' ? esc(x.role) + '／' + esc(x.approvedChannel) : '') + '</td><td>' + esc(x.reviewer) + '</td><td>' + esc(x.reviewNote) + '</td></tr>';
+  }).join('') : '<tr><td class="hint">還沒有紀錄</td></tr>';
+  var t = $$('#tabs button').filter(function (b) { return b.dataset.tab === 'signup'; })[0];
+  var n = r.pending.filter(function (x) { return r.canApproveNew || x.type === '重設密碼'; }).length;
+  if (t) t.textContent = '帳號審核' + (n ? '（' + n + '）' : '');
+}
+function reviewSigns(action) {
+  var items = $$('#suTable [data-su]').filter(function (c) { return c.checked; }).map(function (c) {
+    var i = c.dataset.su;
+    var s = SIGNS.pending[i];
+    if (s.type === '重設密碼') return { id: s.id, target: $('#suTable [data-target="' + i + '"]').value, reset: true };
+    return { id: s.id, role: $('#suTable [data-role="' + i + '"]').value, channel: $('#suTable [data-ch="' + i + '"]').value };
+  });
+  if (!items.length) { toast('請先勾選申請'); return; }
+  var note = $('#suRvNote').value.trim();
+  if (action === '駁回' && !note) { toast('駁回請在「審核意見」寫原因'); $('#suRvNote').focus(); return; }
+  confirmBox(action + ' ' + items.length + ' 筆帳號申請', items.map(function (x) { var s = SIGNS.pending.filter(function (p) { return p.id === x.id; })[0]; return (x.reset ? '重設密碼：' + (x.target || '（未選帳號）') : s.username) + '（' + s.name + '）' + (action === '核准' && !x.reset ? '→ ' + x.role + '／' + x.channel : ''); }).join('\n') + (action === '核准' && items.some(function (x) { return x.reset; }) ? '\n\n⚠ 重設密碼前，請先打電話確認是本人。' : '') + (note ? '\n\n意見：' + note : ''), '確定' + action)
+    .then(function (ok) {
+      if (!ok) return;
+      call('apiSignupReview', TOKEN, items, action, note).then(function (r) {
+        renderSignups(r); $('#suRvNote').value = '';
+        if (r.errors.length) openModal('<h2>部分沒有處理成功</h2><div style="white-space:pre-line">' + esc(r.errors.join('\n')) + '</div><div class="actions"><button class="pri" onclick="closeModal()">關閉</button></div>');
+        else toast('已' + action + ' ' + r.done_.length + ' 筆');
+      }).catch(function (e) { toast(e.message); });
+    });
+}
+$('#suApprove').onclick = function () { reviewSigns('核准'); };
+$('#suReject').onclick = function () { reviewSigns('駁回'); };
+
+/* ---------- 系統管理 ---------- */
+function loadAdmin() { call('apiAdminData', TOKEN).then(renderAdmin).catch(function (e) { toast(e.message); }); }
+function renderAdmin(r) {
+  ADMIN = r;
+  $('#uRole').innerHTML = r.roles.map(function (x) { return '<option>' + esc(x) + '</option>'; }).join('');
+  $('#uCh').innerHTML = '<option value="">（不指定，會計／管理者用）</option><option>' + esc(r.general) + '</option>' + r.channels.filter(function (c) { return c.enabled; }).map(function (c) { return '<option>' + esc(c.name) + '</option>'; }).join('');
+  $('#userTable').innerHTML = '<tr><th>帳號</th><th>姓名</th><th>角色</th><th>通路</th><th>狀態</th><th>最後登入</th><th>來源／核准人</th><th></th></tr>' + r.users.map(function (u, i) {
+    return '<tr><td>' + esc(u.username) + '</td><td>' + esc(u.name) + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.channel) + '</td><td>' + (u.enabled ? '啟用' : '停用') + '</td><td>' + esc(u.lastLogin) + '</td><td>' + esc(u.source || '（舊帳號）') + (u.approver ? '／' + esc(u.approver) : '') + '</td>' +
+      '<td><button data-i="' + i + '">修改</button></td></tr>';
+  }).join('');
+  $$('#userTable button').forEach(function (b) { b.onclick = function () { editUser(ADMIN.users[Number(b.dataset.i)]); }; });
+  $('#chTable').innerHTML = '<tr><th>通路</th><th>狀態</th><th></th></tr>' + r.channels.map(function (c, i) {
+    return '<tr><td>' + esc(c.name) + '</td><td>' + (c.enabled ? '啟用' : '停用') + '</td><td><button data-i="' + i + '">' + (c.enabled ? '停用' : '啟用') + '</button></td></tr>';
+  }).join('');
+  $$('#chTable button').forEach(function (b) {
+    b.onclick = function () { var c = ADMIN.channels[Number(b.dataset.i)]; saveChannel(c.name, !c.enabled); };
+  });
+  renderRoles(r);
+  $('#sCompany').value = r.settings['公司名稱'] || '';
+  $('#sMail').value = r.settings['會計通知Email'] || '';
+  $('#sFolder').value = r.settings['發票圖檔資料夾'] || '';
+  resetUserForm();
+}
+function resetUserForm() {
+  USER_EDIT = null; $('#uFormTitle').textContent = '新增帳號'; $('#uName').value = ''; $('#uName').disabled = false; $('#uReal').value = '';
+  $('#uRole').value = '現場人員'; $('#uCh').value = ''; $('#uPw').value = ''; $('#uEnabled').checked = true; $('#uCancel').hidden = true;
+  $('#uPwLbl').textContent = '密碼（至少 8 碼）';
+}
+function editUser(u) {
+  USER_EDIT = u.username; $('#uFormTitle').textContent = '修改帳號：' + u.username;
+  $('#uName').value = u.username; $('#uName').disabled = true; $('#uReal').value = u.name; $('#uRole').value = u.role; $('#uCh').value = u.channel;
+  $('#uPw').value = ''; $('#uEnabled').checked = u.enabled; $('#uCancel').hidden = false;
+  $('#uPwLbl').textContent = '重設密碼（不改請留空）';
+  window.scrollTo(0, 0);
+}
+$('#uCancel').onclick = resetUserForm;
+
+/* ---------- 職務角色 ---------- */
+var ROLE_EDIT = null;
+function renderRoles(r) {
+  $('#rPerms').innerHTML = r.perms.filter(function (x) { return x.key !== 'admin'; }).map(function (x) {
+    return '<label><input type="checkbox" data-perm="' + x.key + '">' + esc(x.label) + '</label>';
+  }).join('');
+  var cols = r.perms;
+  $('#roleTable').innerHTML = '<tr><th>角色</th><th>範圍</th>' + cols.map(function (x) { return '<th>' + esc(x.col) + '</th>'; }).join('') + '<th>人數</th><th>狀態</th><th></th></tr>' +
+    r.roleDefs.map(function (d, i) {
+      var n = r.users.filter(function (u) { return u.role === d.name && u.enabled; }).length;
+      return '<tr><td><b>' + esc(d.name) + '</b><br><span class="hint">' + esc(d.desc) + '</span></td><td>' + esc(d.scope) + '</td>' +
+        cols.map(function (x) { return d.can[x.key] ? '<td class="y">✓</td>' : '<td class="n">－</td>'; }).join('') +
+        '<td>' + n + '</td><td>' + (d.enabled ? '啟用' : '停用') + '</td><td>' + (d.name === r.adminRole ? '<span class="hint">內建</span>' : '<button data-ri="' + i + '">修改</button>') + '</td></tr>';
+    }).join('');
+  $$('#roleTable [data-ri]').forEach(function (b) { b.onclick = function () { editRole(ADMIN.roleDefs[Number(b.dataset.ri)]); }; });
+  resetRoleForm();
+}
+function resetRoleForm() {
+  ROLE_EDIT = null; $('#rFormTitle').textContent = '職務角色與權限（新增角色）'; $('#rName').value = ''; $('#rName').disabled = false;
+  $('#rScope').value = '全部'; $('#rDesc').value = ''; $('#rEnabled').checked = true; $('#rCancel').hidden = true;
+  $$('#rPerms [data-perm]').forEach(function (c) { c.checked = c.dataset.perm === 'submit'; });
+}
+function editRole(d) {
+  ROLE_EDIT = d.name; $('#rFormTitle').textContent = '修改角色：' + d.name;
+  $('#rName').value = d.name; $('#rName').disabled = true; $('#rScope').value = d.scope; $('#rDesc').value = d.desc; $('#rEnabled').checked = d.enabled;
+  $$('#rPerms [data-perm]').forEach(function (c) { c.checked = !!d.can[c.dataset.perm]; });
+  $('#rCancel').hidden = false;
+  $('#rName').scrollIntoView({ block: 'center' });
+}
+$('#rCancel').onclick = resetRoleForm;
+$('#rSave').onclick = function () {
+  var can = {};
+  $$('#rPerms [data-perm]').forEach(function (c) { can[c.dataset.perm] = c.checked; });
+  var d = { isNew: !ROLE_EDIT, name: $('#rName').value.trim(), scope: $('#rScope').value, desc: $('#rDesc').value.trim(), can: can, enabled: $('#rEnabled').checked };
+  call('apiSaveRole', TOKEN, d).then(function (r) { renderAdmin(r); toast('角色已儲存。已登入的同仁重新整理後生效'); }).catch(function (e) { toast(e.message); });
+};
+$('#uSave').onclick = function () {
+  var d = { isNew: !USER_EDIT, username: $('#uName').value, name: $('#uReal').value, role: $('#uRole').value, channel: $('#uCh').value,
+    password: $('#uPw').value, enabled: $('#uEnabled').checked };
+  call('apiSaveUser', TOKEN, d).then(function (r) { renderAdmin(r); toast('帳號已儲存，請把密碼私下告訴同仁'); }).catch(function (e) { toast(e.message); });
+};
+function saveChannel(name, enabled) {
+  call('apiSaveChannel', TOKEN, { name: name, enabled: enabled }).then(function (r) { renderAdmin(r); toast('通路已更新'); }).catch(function (e) { toast(e.message); });
+}
+$('#cAdd').onclick = function () { saveChannel($('#cName').value, true); $('#cName').value = ''; };
+$('#sSave').onclick = function () {
+  call('apiSaveSettings', TOKEN, { '公司名稱': $('#sCompany').value, '會計通知Email': $('#sMail').value, '發票圖檔資料夾': $('#sFolder').value })
+    .then(function (r) { renderAdmin(r); toast('設定已儲存'); BOOT.company = r.settings['公司名稱']; $('#appTitle').textContent = (BOOT.company ? BOOT.company + '｜' : '') + '發票申請系統'; })
+    .catch(function (e) { toast(e.message); });
+};
+$('#btnLogs').onclick = function () {
+  call('apiLogs', TOKEN).then(function (logs) {
+    $('#logTable').innerHTML = '<tr><th>時間</th><th>帳號</th><th>姓名</th><th>動作</th><th>內容</th></tr>' + logs.map(function (l) {
+      return '<tr><td>' + esc(l.time) + '</td><td>' + esc(l.user) + '</td><td>' + esc(l.name) + '</td><td>' + esc(l.action) + '</td><td>' + esc(l.detail) + '</td></tr>';
+    }).join('');
+  }).catch(function (e) { toast(e.message); });
+};
+
+/* ---------- 操作說明（依角色顯示） ---------- */
+function renderHelp() {
+  var p = BOOT.perms, h = '';
+  h += '<h3>現場人員：送出申請</h3><ol>' +
+    '<li>客人匯款後，點「新增申請」。</li>' +
+    '<li>選擇匯款人是「個人」或「公司」。公司要填 <b>統一編號</b> 和 <b>發票抬頭</b>，系統會自動檢查統編是否正確。</li>' +
+    '<li>填寫匯款時間、匯款帳號後五碼、本次匯款金額。客人會分次匯款時，「物件總金額」要填整筆的總額；一次付清可以留空。</li>' +
+    '<li>選擇發票要「存入手機條碼載具」或「寄到 Email」。<b>公司發票只能寄 Email</b>。</li>' +
+    '<li>手機條碼載具格式是「/」開頭，總共 8 碼，例如 /ABC1234。</li>' +
+    '<li>填寫活動名稱（專案活動名稱，或個人客戶的名稱）和活動日期，按「送出申請」，畫面會顯示申請編號。</li>' +
+    '<li>可以夾帶附件照片（例如匯款截圖），不是必填。送出後也可以點開申請補上傳。</li>' +
+    '<li>如果出現提醒視窗（可能重複申請，或累計金額超過總額），請先確認資料，不要重複申請。</li></ol>' +
+    '<h3>客人分次匯款</h3><ol><li>第一次匯款照一般方式申請，並填「物件總金額」。</li>' +
+    '<li>之後再收到匯款時，到列表點「依物件彙總」，找到這個物件，按「追加下一筆匯款」。（也可以點開任一筆申請，按同一個按鈕）</li>' +
+    '<li>發票資料會自動帶入，只要填這次的匯款時間、後五碼和金額。</li>' +
+    '<li>編號規則：第一筆申請會建立案件編號（例如 INV-000012），申請編號是 INV-000012-1；之後追加的匯款依序是 INV-000012-2、INV-000012-3……</li>' +
+    '<li>每筆匯款都要勾「本次是否開發票」：訂金每次都要開票就選「這次要開發票」；要等全部付清才開，前幾筆選「這次先不開」，最後一筆選「這次要開發票」。</li>' +
+    '<li>「依物件彙總」可以看到已申請、已入帳、已開發票、尚未申請的金額。</li></ol>' +
+    '<h3>查詢</h3><ul><li>可以用「物件（活動／客戶名稱）」、「申請人」、「匯款日期」或「申請日期」查詢。</li><li>「逐筆明細」看每一筆匯款，「依物件彙總」看每個物件的總額和收款進度。</li></ul>' +
+    '<h3>查看進度</h3><ul><li>「待審核」：等會計處理。</li><li>「已對帳」：會計確認錢已入帳。</li><li>「已開立」：發票已開好，可以看到發票號碼。</li>' +
+    '<li>發票開好後，點開申請可以看到「發票圖檔」，按「查看圖檔」→「下載」，或手機長按圖片，就能轉傳給客人。</li>' +
+    '<li>標示「💬有意見」的申請，代表會計留了話（例如請你補資料）。點開看「意見與處理紀錄」，可以按「回覆會計」，或用「上傳附件」補照片。</li>' +
+    '<li>客人退費：點開「已開立」的申請 →「申請退費（作廢／折讓）」。全額退費選「發票作廢」，只退一部分選「折讓」並填金額，寫上原因後送出，會計處理完會在「意見與處理紀錄」留下結果。</li>' +
+    '<li>「已退款」：客人取消，會計已把錢退回（可能扣了手續費或匯費），點開可以看到實退金額。如果客人要取消，請先用「回覆會計」或「申請退費」通知會計。</li>' +
+    '<li>「退回」：資料有問題。點開申請，看會計備註的原因，按「修改後重送」。</li><li>「作廢」：發票已作廢。</li></ul>';
+  if (p.can.report) h += '<h3>報表</h3><ul><li>「報表」分頁可以看申請金額、入帳、開票、待審核、退費、退款等重點數字，以及近 12 個月趨勢、各通路與各申請人統計。</li><li>期間依「匯款日期」計算，可以選本月、上月、今年或自訂。「尚未收齊的物件」和「超過 3 天還沒處理」不受期間影響。</li><li>' + (p.viewAll ? '你可以看全部通路，可以用「通路」篩選。' : '你只看得到自己通路的資料。') + '</li></ul>';
+  if (p.can.signup) h += '<h3>帳號審核</h3><ol><li>新同仁可以在登入頁按「申請帳號」自己填資料，送出後「帳號審核」分頁會出現數字。</li><li>忘記帳號或密碼：同仁在登入頁按「忘記帳號或密碼」，填姓名、手機和新密碼。清單上會標「忘記密碼」，<b>請先打電話確認是本人</b>，確認要重設的帳號後再核准，新密碼立刻生效。</li><li>確認是公司同仁後，選好角色和通路，勾選後按「核准」，帳號就建好了，同仁用自己設的密碼登入，不需要再告訴他密碼。</li><li>可以一次勾很多筆一起核准。不認識或資料不對，寫好原因按「駁回」，申請人在登入頁「查詢申請結果」看得到原因。</li><li>' + (p.isAdmin ? '新帳號（決定角色和權限）只有系統管理者可以核准或駁回；其他有「帳號審核」權限的人只能處理忘記密碼。之後要改角色、通路或停用，到「系統管理」→帳號列表按「修改」。帳號列表的「來源／核准人」可以看出是自行申請還是管理者建立、由誰核准。' : '新帳號要由系統管理者核准，你只能處理「忘記密碼」，而且只能重設權限不超過你的帳號。要改權限或停用帳號，請找系統管理者。') + '</li><li>「通用」通路：給不固定在某個通路、到處支援的人。通用人員送申請時可以選這次是哪個通路，不選就記為「通用」。</li></ol>';
+  if (p.viewChannel) h += '<h3>通路主管</h3><ul><li>可以看到同一個通路所有同仁的申請（包含已離職同事的申請），也可以回覆、補附件、追加匯款。</li></ul>';
+  if (p.can.assign) h += '<h3>同事離職：指定接手人</h3><ol><li>單一案件：點開申請 →「指定接手人」→ 選同事。整個案件（同案件的每一筆匯款）都會轉過去。</li>' +
+    '<li>一次轉全部：在列表的「申請人」選這位同事 → 按「把…的申請指定給其他同事接手」。</li>' +
+    '<li>被指定的同事就看得到這些申請，可以回覆、補附件、追加匯款、修改退回的申請。</li>' +
+    '<li>「原申請人」和「接手紀錄」會永久保留：每次轉手都會記下「原本處理的人 → 新接手人（由誰指定、時間）」，之後再轉給別人也看得到之前的經手人。</li>' +
+    '<li>資料範圍是「同通路」的人只能指定同通路的同事；範圍是「全部」的可以指定任何人。</li></ol>';
+  if (p.canProcess) h += '<h3>會計：處理申請</h3><p class="hint">以下按鈕依你的角色權限顯示，沒有權限的按鈕不會出現。</p><ol>' +
+    '<li>到「申請處理」，點「待審核」篩選。</li>' +
+    '<li>點開申請，到銀行核對匯款後，按「確認已入帳」。</li>' +
+    '<li>到開票平台開立發票後，回到這裡按「回填發票號碼」，輸入號碼、日期和金額，也可以上傳發票圖檔。系統會擋住重複的發票號碼。</li>' +
+    '<li>同一個物件之前「先不開發票」的匯款，會出現在勾選清單，勾選後會一起併入這張發票，金額自動加總。</li>' +
+    '<li>發票號碼打錯或要補圖檔，點開申請按「修改發票／上傳圖檔」。</li>' +
+    '<li>只是缺一點資料、不需要退回時，按「留言給申請人」，狀態不會改變，申請人會看到「💬有意見」。</li>' +
+    '<li>資料有錯就按「退回」並寫原因，現場會修改後重送。</li>' +
+    '<li>發票作廢時，先在開票平台作廢，再到這裡按「作廢」並寫原因。</li>' +
+    '<li>退費申請：點上方「退費待處理」篩選。全額退費 → 在開票平台作廢發票 → 按「完成作廢」。部分退費 → 在開票平台開折讓單 → 按「完成折讓」，填金額、日期、折讓單號。不符合規定就按「駁回退費申請」並寫原因。</li>' +
+    '<li>沒有退費申請也可以直接「登記折讓」。</li>' +
+    '<li>客人取消要退錢：點開申請 →「退款（客人取消）」，填退款基準金額、要扣的手續費和匯費，系統會算出實際退給客人的金額。還沒開發票的會變成「已退款」；已開發票的請先「作廢」（全額）或「登記折讓」（部分）再登記退款。</li>' +
+    '<li>刪除：打錯、重複或測試的申請，可以按「刪除（可還原）」並寫原因。資料不會真的消失，點上方「已刪除」可以找到並「還原」。<b>已開立發票的申請要先「作廢」才能刪除</b>。現場人員看不到已刪除的申請。</li></ol>';
+  if (p.isAdmin) h += '<h3>系統管理</h3><ul>' +
+    '<li>新增同仁帳號時要選擇角色和通路，密碼請私下告訴同仁，請他們登入後自己修改密碼。</li>' +
+    '<li>一個帳號只有一個角色。同一個人同時是系統管理者和會計，選「管理者」就好，「管理者」已經包含所有會計權限。</li>' +
+    '<li>職務角色：在「職務角色與權限」可以新增角色（例如「開票會計」只勾「開立發票」），設定資料範圍和可以做的事。改完後，已登入的同仁重新整理就生效。「系統管理」權限只屬於內建的「管理者」。</li>' +
+    '<li>還有帳號在用的角色不能停用，請先把那些帳號改成其他角色。</li>' +
+    '<li>「匯出 Excel」會把客戶的統編、Email、載具一起匯出，只開給需要的角色。每次匯出都會記在操作紀錄。</li>' +
+    '<li>同仁離職時，把帳號改成「停用」，不要刪除，保留紀錄。</li>' +
+    '<li>密碼連續錯誤 5 次會鎖定 10 分鐘。忘記密碼可以在這裡重設。</li>' +
+    '<li>試算表只有管理者和會計可以開，<b>不要分享給現場同仁</b>，因為裡面有客人的個資。</li></ul>';
+  if (p.can.export) h += '<h3>匯出 Excel</h3><ul><li>「申請處理」列表：先用上方條件查詢，再按「⬇ 匯出 Excel」，會匯出符合條件的<b>全部</b>資料（不受畫面 300 筆限制）。切到「依物件彙總」時匯出的是物件彙總表。</li><li>「報表」分頁：按「⬇ 匯出 Excel」匯出目前期間的報表。</li><li>檔案是 .csv，用 Excel 直接打開即可。<b>檔案含客戶個資，請不要外傳，用完請刪除。</b></li></ul>';
+  h += '<h3>自動登入</h3><ul><li>登入時勾「記住這台裝置」，30 天內打開網址會自動登入（有使用就會延長）。</li><li>按「登出」、修改密碼、帳號被停用或密碼被重設，這台裝置就要重新輸入密碼。</li><li><b>公用電腦或別人的手機不要勾。</b></li></ul>';
+  h += '<h3>個資提醒</h3><ul><li>Email、載具號碼和匯款資料都是客人的個資，請不要截圖外流。</li><li>使用完畢、或用公用電腦時，記得按右上角「登出」。</li></ul>';
+  $('#helpBox').innerHTML = h;
+}
+
+/* ---------- 開始 ---------- */
+(function init() {
+  var t = load('inv_token');
+  function tryResume() {
+    if (!lsGet('inv_device')) { toLogin(''); return; }
+    busy(true);
+    resume().then(function (r) { busy(false); start(r.boot); }).catch(function () { busy(false); toLogin(''); });
+  }
+  if (!t) { tryResume(); return; }
+  TOKEN = t;
+  google.script.run.withSuccessHandler(start).withFailureHandler(tryResume).apiBoot(TOKEN);
+})();
+</script>
+</body>
+</html>

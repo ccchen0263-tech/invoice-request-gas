@@ -1,0 +1,7 @@
+.DS_Store
+Thumbs.db
+*.log
+*.csv
+*.xlsx
+.clasp.json
+.clasprc.json
