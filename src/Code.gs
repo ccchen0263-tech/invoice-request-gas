@@ -1,6 +1,8 @@
 /**
  * 發票申請系統（公版）v2.4
  * 原始碼與安裝說明：https://github.com/ccchen0263-tech/invoice-request-gas
+ * © 2026 Jessica 設計製作・版權所有｜官方 LINE：@527dgeop（https://line.me/R/ti/p/@527dgeop）
+ * 依 LICENSE 條款，使用、修改或再散布時，須保留系統畫面上的著作權與作者標示。
  * 後端：Google 試算表　前端：Apps Script 網頁
  *
  * 第一次使用：在編輯器上方選「setup」→ 按「執行」→ 授權

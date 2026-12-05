@@ -1,6 +1,8 @@
-MIT License
+MIT License with Attribution Requirement
+（MIT 授權＋署名條款）
 
-Copyright (c) 2026 ccchen0263-tech
+Copyright (c) 2026 Jessica
+Official LINE: @527dgeop (https://line.me/R/ti/p/@527dgeop)
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal
@@ -9,8 +11,15 @@ to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
 copies of the Software, and to permit persons to whom the Software is
 furnished to do so, subject to the following conditions:
 
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
+1. The above copyright notice and this permission notice shall be included in
+   all copies or substantial portions of the Software.
+
+2. Attribution requirement: Any deployment, copy, modified version or
+   redistribution of the Software must keep the copyright and author notice
+   displayed in the Software's user interface (the line reading
+   "© 2026 Jessica 設計製作・版權所有" together with the official LINE contact,
+   shown at the bottom of the login screen and of the application screens),
+   visible to users and unaltered.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
 IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
@@ -19,3 +28,12 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+---
+
+中文說明（僅供參考，以上英文條款為準）：
+任何人可以免費使用、複製、修改、合併、發布、散布、再授權及販售本軟體，但必須：
+1. 在所有副本或主要部分中保留上述著作權聲明與本授權聲明；
+2. 任何部署、副本、修改版或再散布版本，都必須在系統畫面上保留
+   「© 2026 Jessica 設計製作・版權所有」與官方 LINE 聯絡資訊，讓使用者看得到，且不得修改。
+本軟體依「現況」提供，不提供任何保證。

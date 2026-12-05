@@ -124,6 +124,8 @@
   .permGrid label { font-weight:400; display:flex; gap:6px; align-items:flex-start; }
   .permGrid input { width:auto; margin-top:3px; }
   #roleTable td.y { color:var(--ok); text-align:center; } #roleTable td.n { color:var(--sub); text-align:center; }
+  .credit { text-align:center; font-size:12px; color:var(--sub); padding:16px 12px 24px; line-height:1.8; }
+  .credit a { color:inherit; text-decoration:underline; }
   .themeBtn { position:fixed; top:10px; right:10px; padding:5px 10px; font-size:13px; z-index:5; }
 
   @media (max-width:640px) {
@@ -165,6 +167,7 @@
     <div class="err" id="suErr"></div>
     <div class="actions"><button id="suBack">回登入</button><button class="pri" id="suOk">送出申請</button></div>
   </div>
+  <div class="credit">© 2026 Jessica 設計製作・版權所有<br>客製化與使用問題請洽官方 LINE：<a href="https://line.me/R/ti/p/@527dgeop" target="_blank" rel="noopener">@527dgeop</a></div>
 </div>
 
 <div id="app" hidden>
@@ -342,6 +345,7 @@
     <!-- 操作說明 -->
     <section id="tab-help" hidden><div class="card help" id="helpBox"></div></section>
   </main>
+  <div class="credit">© 2026 Jessica 設計製作・版權所有<br>客製化與使用問題請洽官方 LINE：<a href="https://line.me/R/ti/p/@527dgeop" target="_blank" rel="noopener">@527dgeop</a></div>
 </div>
 
 <div id="modal" class="modal" hidden><div class="mbox" id="mbox"></div></div>
