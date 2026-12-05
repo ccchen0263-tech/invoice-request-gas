@@ -1,6 +1,6 @@
 # 發票申請系統（Google 試算表 + Apps Script 公版）
 
-**© 2026 Jessica 設計製作・版權所有**｜客製化與使用問題請洽官方 LINE：[@527dgeop](https://line.me/R/ti/p/@527dgeop)
+**© 2026 Jessica 設計製作・版權所有**｜官方 LINE：[@527dgeop](https://line.me/R/ti/p/@527dgeop)
 
 給「現場同仁收到客人匯款 → 請總公司會計開發票」使用的內部系統。
 不用買伺服器、不用寫程式：資料存在你自己的 Google 試算表，網頁由你自己的 Google Apps Script 提供，圖檔存在你自己的 Google 雲端硬碟。
