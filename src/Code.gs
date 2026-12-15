@@ -1,5 +1,5 @@
 /**
- * 發票申請系統（公版）v2.4
+ * 發票申請系統（公版）v2.5
  * 原始碼與安裝說明：https://github.com/ccchen0263-tech/invoice-request-gas
  * © 2026 Jessica 設計製作・版權所有｜官方 LINE：@527dgeop（https://line.me/R/ti/p/@527dgeop）
  * 依 LICENSE 條款，使用、修改或再散布時，須保留系統畫面上的著作權與作者標示。
@@ -137,6 +137,9 @@ function setup() {
   if (readAll_(SH.SET).map(r => String(r[0])).indexOf('發票圖檔資料夾') < 0) {
     sh_(SH.SET).appendRow(['發票圖檔資料夾', '', '貼上雲端硬碟資料夾網址；空白＝自動在試算表旁邊建立資料夾']);
   }
+  if (readAll_(SH.SET).map(r => String(r[0])).indexOf(DEMO_TRIAL.SETTING) < 0) {
+    sh_(SH.SET).appendRow([DEMO_TRIAL.SETTING, '否', '作者的公版展示環境專用。自己部署使用請保持「否」，不要改']);
+  }
   if (readAll_(SH.ROLE).length === 0) {
     sh_(SH.ROLE).getRange(2, 1, DEFAULT_ROLES.length, HEADERS[SH.ROLE].length).setValues(DEFAULT_ROLES.map(r =>
       [r[0], r[1], r[2]].concat(r.slice(3).map(v => v ? '是' : '否')).concat(['是', '是'])));
@@ -167,7 +170,7 @@ function setup() {
 /** 忘記管理者密碼時，在編輯器執行這個函式 */
 function resetAdminPassword() {
   const users = users_();
-  const admin = users.find(u => String(u['帳號']).toLowerCase() === 'admin') || users.find(u => u['角色'] === '管理者');
+  const admin = users.find(u => String(u['帳號']).toLowerCase() === 'admin') || users.find(u => u['角色'] === '管理者' && !isTrialAccount_(u));
   if (!admin) throw new Error('找不到管理者帳號，請先執行 setup');
   const pw = randPw_();
   const salt = Utilities.getUuid();
@@ -191,16 +194,66 @@ function resetInvoiceNumber() {
   Logger.log('完成：下一筆申請編號從 ' + CONFIG.ID_PREFIX + '000001 開始');
 }
 
+/* ========== 公版試用帳號（只有作者的公版展示環境會用到） ========== */
+/**
+ * 自己部署使用的人：這一段平常完全不會作用，不用理它，也不用改。
+ *
+ * 試用帳號只會由另一個檔案 demo/DemoTrial.gs 裡的 setupDemoTrialUser 建立，
+ * 那個檔案「不在」安裝步驟要貼的三個檔案裡，所以照 README 安裝的系統裡沒有那個函式，
+ * 不會多出任何大家都知道密碼的帳號。
+ *
+ * 示範模式要同時符合兩件事才算開啟：
+ *   1.「設定」工作表的「示範模式」是「是」（setup 預設寫「否」）
+ *   2. 指令碼屬性裡有展示專用函式留下的記號（只改試算表的格子不會開啟；複製試算表也不會帶過去）
+ */
+const DEMO_TRIAL = { USER: 'test', SETTING: '示範模式', SOURCE: '公版試用帳號', PROP: 'DEMO_TRIAL_PUBLIC_PW' };
+
+/** 展示專用函式留下的記號（內容是要公開顯示在登入頁的試用密碼）；沒有就是空字串 */
+function demoTrialPw_() {
+  try { return String(PropertiesService.getScriptProperties().getProperty(DEMO_TRIAL.PROP) || ''); } catch (e) { return ''; }
+}
+
+function demoMode_() {
+  try { return !!demoTrialPw_() && settings_()[DEMO_TRIAL.SETTING] === '是'; } catch (e) { return false; }
+}
+
+/** 這一列是不是展示專用函式建立的試用帳號（只看資料，不管示範模式有沒有開） */
+function isTrialAccount_(u) {
+  return !!u && String(u['帳號']).trim().toLowerCase() === DEMO_TRIAL.USER && String(u['來源']) === DEMO_TRIAL.SOURCE;
+}
+
+/** 示範模式下受保護的試用帳號。非示範模式一律 false：剛好叫 test 的一般帳號不受任何限制 */
+function isTrialUser_(u) { return isTrialAccount_(u) && demoMode_(); }
+
+/** 登入頁要不要顯示試用帳密：示範模式開啟，而且試用帳號真的存在、啟用、是管理者、密碼也對得上，才回傳 */
+function trialForLogin_() {
+  try {
+    if (!demoMode_()) return null;
+    const u = findUser_(DEMO_TRIAL.USER);
+    if (!isTrialAccount_(u) || u['啟用'] !== '是' || !perms_(u).isAdmin) return null;
+    const pw = demoTrialPw_();
+    if (hash_(String(u['鹽']), pw) !== String(u['密碼雜湊'])) return null;
+    return { username: String(u['帳號']), password: pw };
+  } catch (e) { return null; }
+}
+
+/** 登入頁用（不需登入）：一般部署一律回傳 null */
+function apiTrialInfo() { return trialForLogin_(); }
+
 /* ========== 登入 ========== */
 function apiLogin(username, password, remember) {
   username = String(username || '').trim();
   if (!username || !password) throw new Error('請輸入帳號和密碼');
   const key = username.toLowerCase();
   const cache = CacheService.getScriptCache();
-  if (cache.get('lock_' + key)) throw new Error('密碼錯誤次數過多，請 10 分鐘後再試');
-
   const u = findUser_(username);
-  if (!u || u['啟用'] !== '是' || hash_(String(u['鹽']), String(password)) !== String(u['密碼雜湊'])) {
+  // 公版試用帳號：只有示範模式開著才能登入；密碼是公開的，所以不計錯誤次數、不鎖定（避免被人故意鎖住）
+  const trialAcc = !!u && isTrialAccount_(u);
+  const trialOn = trialAcc && demoMode_();
+  if (!trialOn && cache.get('lock_' + key)) throw new Error('密碼錯誤次數過多，請 10 分鐘後再試');
+
+  if (!u || u['啟用'] !== '是' || (trialAcc && !trialOn) || hash_(String(u['鹽']), String(password)) !== String(u['密碼雜湊'])) {
+    if (trialOn) throw new Error('帳號或密碼錯誤');
     const n = Number(cache.get('fail_' + key) || 0) + 1;
     if (n >= CONFIG.MAX_FAIL) {
       cache.put('lock_' + key, '1', CONFIG.LOCK_SEC);
@@ -229,7 +282,7 @@ function apiResume(deviceToken) {
   const d = JSON.parse(raw);
   const u = findUser_(d.u);
   // 帳號停用、密碼被修改或重設、超過期限 → 失效，需要重新輸入密碼
-  if (!u || u['啟用'] !== '是' || String(u['密碼雜湊']).slice(0, 16) !== d.p || d.exp < Date.now()) {
+  if (!u || u['啟用'] !== '是' || String(u['密碼雜湊']).slice(0, 16) !== d.p || d.exp < Date.now() || (isTrialAccount_(u) && !demoMode_())) {
     props.deleteProperty(k);
     throw new Error('DEVICE_INVALID');
   }
@@ -275,6 +328,7 @@ function apiLogout(token, deviceToken) {
 
 function apiChangePassword(token, oldPw, newPw) {
   const u = auth_(token);
+  if (isTrialUser_(u)) throw new Error('這是公版試用帳號，密碼是固定的，不能修改');
   if (hash_(String(u['鹽']), String(oldPw || '')) !== String(u['密碼雜湊'])) throw new Error('目前密碼不正確');
   checkPw_(newPw);
   setPw_(u._row, newPw);
@@ -636,6 +690,7 @@ function apiResetRequest(d) {
     const m = users_().filter(x => x['啟用'] === '是' && String(x['姓名']).replace(/^'/, '') === name);
     if (m.length === 1) target = String(m[0]['帳號']);
   }
+  if (target && isTrialUser_(findUser_(target))) throw new Error('這是公版試用帳號，密碼是固定的，不能重設');
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   let id;
@@ -720,6 +775,8 @@ function apiSignupReview(token, items, action, note) {
         if (action === '核准' && r['申請類型'] === '重設密碼') {
           const t = findUser_(it.target || r['對應帳號']);
           if (!t) throw new Error('請選擇要重設密碼的帳號');
+          if (isTrialUser_(t)) throw new Error('「' + t['帳號'] + '」是公版試用帳號，密碼是固定的，不能重設');
+          if (isTrialUser_(me) && roleDef_(t['角色']).can.admin) throw new Error('試用帳號不能重設系統管理者的密碼');
           if (!roleWithin_(me, t['角色'])) throw new Error('「' + t['帳號'] + '」的權限比你大，請由管理者處理');
           if (t['啟用'] !== '是') throw new Error('帳號 ' + t['帳號'] + ' 已停用，請先到系統管理啟用');
           sh_(SH.USER).getRange(t._row, col_(SH.USER, '鹽') + 1, 1, 2).setValues([[r['鹽'], r['密碼雜湊']]]);
@@ -734,6 +791,7 @@ function apiSignupReview(token, items, action, note) {
           const role = String(it.role || '現場人員');
           if (roleNames_().indexOf(role) < 0) throw new Error('角色「' + role + '」不存在或已停用');
           if (!roleWithin_(me, role)) throw new Error('你不能核准比自己權限大的角色「' + role + '」');
+          if (isTrialUser_(me) && roleDef_(role).can.admin) throw new Error('試用帳號不能核准有「系統管理」權限的帳號');
           const ch = String(it.channel || r['希望通路'] || GENERAL);
           if (chNames.indexOf(ch) < 0) throw new Error('通路「' + ch + '」不存在或已停用');
           if (findUser_(r['帳號'])) throw new Error('帳號 ' + r['帳號'] + ' 已經存在');
@@ -1250,10 +1308,12 @@ function fileUrl_(id) { return 'https://drive.google.com/file/d/' + id + '/view'
 function apiAdminData(token) {
   const u = auth_(token);
   need_(perms_(u).isAdmin);
+  const all = users_();
+  const demo = all.some(isTrialAccount_) && demoMode_();
   return {
-    users: users_().map(x => ({
+    users: all.map(x => ({
       username: String(x['帳號']), name: String(x['姓名']), channel: String(x['通路']), role: String(x['角色']),
-      enabled: x['啟用'] === '是', lastLogin: fmt_(x['最後登入']),
+      enabled: x['啟用'] === '是', lastLogin: fmt_(x['最後登入']), trial: demo && isTrialAccount_(x),
       source: String(x['來源'] || ''), approver: String(x['核准人'] || ''),
     })),
     channels: channels_(),
@@ -1380,8 +1440,13 @@ function apiSaveUser(token, d) {
       u = { _row: sh_(SH.USER).getLastRow() + 1, '帳號': username, '建立時間': new Date(), '來源': '管理者建立', '核准人': me['姓名'] };
     } else {
       if (!u) throw new Error('找不到帳號');
+      if (isTrialUser_(u)) throw new Error('「' + u['帳號'] + '」是公版試用帳號，示範模式下不能修改、停用、改權限或改密碼');
       if (d.password) checkPw_(d.password);
     }
+    // 公開的試用帳號不能新增或修改有「系統管理」權限的帳號（避免有人留下自己的管理者後門）
+    if (isTrialUser_(me) && (rd.can.admin || (!d.isNew && roleDef_(u['角色']).can.admin))) throw new Error('試用帳號不能新增或修改有「系統管理」權限的帳號，其他帳號可以照常操作');
+    // 示範模式關閉後，留下來的試用帳號被管理者重新設定密碼，就變回一般帳號
+    if (!d.isNew && d.password && isTrialAccount_(u)) u['來源'] = '管理者建立';
     const isSelf = String(u['帳號']).toLowerCase() === String(me['帳號']).toLowerCase();
     if (isSelf && (!d.enabled || !rd.can.admin)) throw new Error('不能停用自己，或移除自己的系統管理權限');
     u['姓名'] = name;
@@ -1426,6 +1491,13 @@ function apiSaveSettings(token, d) {
   const emails = String(d['會計通知Email'] || '').split(/[,，;\s]+/).filter(Boolean);
   emails.forEach(e => { if (!isEmail_(e)) throw new Error('Email 格式錯誤：' + e); });
   const folderRaw = String(d['發票圖檔資料夾'] || '').trim();
+  if (isTrialUser_(u)) {
+    // 公開的試用帳號不能改「信要寄給誰」和「檔案存到哪個資料夾」，避免展示環境被拿去亂寄信、亂存檔
+    const cur = settings_();
+    if (emails.join(',') !== String(cur['會計通知Email'] || '') || folderRaw !== String(cur['發票圖檔資料夾'] || '')) {
+      throw new Error('試用帳號不能修改「會計通知 Email」和「發票圖檔資料夾」，公司名稱可以改');
+    }
+  }
   if (folderRaw) {
     const fid = folderIdOf_(folderRaw);
     if (!fid) throw new Error('發票圖檔資料夾請貼上雲端硬碟資料夾網址');
@@ -1457,6 +1529,7 @@ function auth_(token) {
   if (!raw) throw new Error('SESSION_EXPIRED');
   const u = findUser_(JSON.parse(raw).username);
   if (!u || u['啟用'] !== '是') throw new Error('SESSION_EXPIRED');
+  if (isTrialAccount_(u) && !demoMode_()) throw new Error('SESSION_EXPIRED'); // 示範模式關閉後，試用帳號立刻失效
   return u;
 }
 
@@ -1484,6 +1557,7 @@ function boot_(u) {
   return {
     user: { username: String(u['帳號']), name: String(u['姓名']), channel: String(u['通路']), role: String(u['角色']) },
     perms: p,
+    trial: isTrialAccount_(u), // 能登入的試用帳號一定是在示範模式下（auth_ 已檢查）
     general: GENERAL,
     isGeneral: isGeneral_(u),
     pendingSignups: pending,
