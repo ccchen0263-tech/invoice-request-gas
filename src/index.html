@@ -26,6 +26,10 @@
   /* 登入 */
   .login { max-width:360px; margin:12vh auto 0; padding:0 16px; }
   .login h1 { font-size:22px; text-align:center; margin-bottom:20px; }
+  .trial { border-color:var(--warn); border-style:dashed; font-size:14px; }
+  .trial b.tt { color:var(--warn); }
+  .trial code { font-family:Consolas,Menlo,monospace; font-size:15px; font-weight:700; padding:1px 6px; border:1px solid var(--line); border-radius:6px; }
+  .trial button { width:100%; margin-top:10px; }
 
   /* 版面 */
   header { background:#fff; border-bottom:1px solid var(--line); padding:12px 16px; display:flex; flex-wrap:wrap; align-items:center; gap:8px; }
@@ -151,6 +155,12 @@
     <div class="actions"><button class="pri" id="btnLogin">登入</button></div>
     <div class="err" id="lerr"></div>
     <div class="hint" style="margin-top:12px;text-align:center">還沒有帳號？<a href="#" id="toSignup">申請帳號</a>｜<a href="#" id="toReset">忘記帳號或密碼</a>｜<a href="#" id="toSignStatus">查詢申請結果</a></div>
+  </div>
+  <div class="card trial" id="trialBox" hidden>
+    <b class="tt">公版試用帳號（管理者，可以實際操作）</b>
+    <div style="margin-top:6px">帳號 <code id="trialU"></code>　密碼 <code id="trialP"></code></div>
+    <button class="pri" id="trialBtn">一鍵填入並登入</button>
+    <div class="hint">這是公開的展示環境，所有人看到的是同一份資料，請不要輸入真實的客戶資料。</div>
   </div>
   <div class="card" id="signupBox" hidden>
     <h2 style="margin-top:0">申請帳號</h2>
@@ -439,6 +449,22 @@ function toLogin(msg) {
   $('#app').hidden = true; $('#login').hidden = false;
   $('#lerr').textContent = msg || '';
   $('#lp').value = '';
+  loadTrial();
+}
+/* 公版展示環境才會有試用帳號；一般部署後端回傳 null，這一塊永遠不會出現 */
+var TRIAL_ASKED = false;
+function loadTrial() {
+  if (TRIAL_ASKED) return;
+  TRIAL_ASKED = true;
+  google.script.run.withSuccessHandler(function (t) {
+    if (!t || !t.username || !t.password) return;
+    $('#trialU').textContent = t.username; $('#trialP').textContent = t.password;
+    $('#trialBtn').onclick = function () {
+      $('#lu').value = t.username; $('#lp').value = t.password; $('#lremember').checked = false;
+      doLogin();
+    };
+    $('#trialBox').hidden = false;
+  }).withFailureHandler(function () { TRIAL_ASKED = false; }).apiTrialInfo();
 }
 $('#btnLogin').onclick = doLogin;
 $('#lp').addEventListener('keydown', function (e) { if (e.key === 'Enter') doLogin(); });
@@ -470,6 +496,7 @@ function start(boot) {
   BOOT = boot;
   var p = boot.perms, u = boot.user;
   $('#login').hidden = true; $('#app').hidden = false;
+  $('#btnPw').hidden = !!boot.trial; // 公版試用帳號的密碼是固定的
   $('#appTitle').textContent = (boot.company ? boot.company + '｜' : '') + '發票申請系統';
   document.title = $('#appTitle').textContent;
   $('#who').textContent = u.name + '・' + u.role + (u.channel ? '・' + u.channel : '');
@@ -1270,7 +1297,7 @@ function renderAdmin(r) {
   $('#uCh').innerHTML = '<option value="">（不指定，會計／管理者用）</option><option>' + esc(r.general) + '</option>' + r.channels.filter(function (c) { return c.enabled; }).map(function (c) { return '<option>' + esc(c.name) + '</option>'; }).join('');
   $('#userTable').innerHTML = '<tr><th>帳號</th><th>姓名</th><th>角色</th><th>通路</th><th>狀態</th><th>最後登入</th><th>來源／核准人</th><th></th></tr>' + r.users.map(function (u, i) {
     return '<tr><td>' + esc(u.username) + '</td><td>' + esc(u.name) + '</td><td>' + esc(u.role) + '</td><td>' + esc(u.channel) + '</td><td>' + (u.enabled ? '啟用' : '停用') + '</td><td>' + esc(u.lastLogin) + '</td><td>' + esc(u.source || '（舊帳號）') + (u.approver ? '／' + esc(u.approver) : '') + '</td>' +
-      '<td><button data-i="' + i + '">修改</button></td></tr>';
+      '<td>' + (u.trial ? '<span class="hint">試用帳號（示範模式下不能修改）</span>' : '<button data-i="' + i + '">修改</button>') + '</td></tr>';
   }).join('');
   $$('#userTable button').forEach(function (b) { b.onclick = function () { editUser(ADMIN.users[Number(b.dataset.i)]); }; });
   $('#chTable').innerHTML = '<tr><th>通路</th><th>狀態</th><th></th></tr>' + r.channels.map(function (c, i) {
